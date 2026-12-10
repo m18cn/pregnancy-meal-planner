@@ -1,0 +1,5 @@
+# 本地 Python 虚拟环境
+/venv/
+
+# 旧的单文件备餐计划（已被 pregnancy-meal-planner 取代）
+/孕妇周期备餐计划.html

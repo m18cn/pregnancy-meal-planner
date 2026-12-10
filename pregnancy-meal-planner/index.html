@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>孕期每日备餐生成器</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=Noto+Sans+SC:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- 顶栏：品牌 + 阶段切换 -->
+<header class="topbar">
+  <div class="brand"><i></i>孕期每日备餐</div>
+  <div class="stages" id="stages"></div>
+</header>
+
+<main class="layout">
+
+  <!-- 左侧：输入面板 -->
+  <aside class="panel">
+    <div class="panel-head">
+      <span class="kicker">01 / 家里有什么</span>
+      <h1>输入食材<br>自动配三餐</h1>
+      <p class="panel-sub">选好冰箱里有的菜，按孕期阶段自动排出早午晚 + 加餐，并算出热量、耗时与配比。</p>
+    </div>
+
+    <div class="input-row">
+      <input id="foodInput" type="text" placeholder="例：菠菜、鸡蛋、番茄、牛奶" autocomplete="off">
+      <button id="addBtn">加入</button>
+    </div>
+    <div class="note" id="inputNote"></div>
+
+    <div class="quick" id="quick"></div>
+
+    <div class="picked-box">
+      <div class="picked-head">
+        <b>已选食材</b><span><em id="pickedCount">0</em> 种</span>
+      </div>
+      <div class="picked" id="picked"></div>
+    </div>
+
+    <div class="panel-actions">
+      <button class="primary" id="genBtn">生成今日三餐</button>
+      <select class="ai-provider" id="aiProvider" aria-label="模型通道">
+        <option value="default">默认通道（通义 / 智谱）</option>
+        <option value="chatanywhere">ChatAnywhere · deepseek-v4.1-flash</option>
+      </select>
+      <div class="ai-status" id="aiStatus">检测代理中…</div>
+      <input class="ai-prefer" id="aiPrefer" placeholder="额外要求（可选，如：想辣一点 / 不要鱼）" />
+      <button class="ai-btn" id="aiBtn" data-ai>AI 搭配（模型）</button>
+      <div class="sub-actions">
+        <button id="demoBtn">载入示例</button>
+        <button id="clearBtn">清空重选</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 右侧：结果区 -->
+  <section class="content">
+    <div class="stage-meta" id="stageMeta"></div>
+    <div class="result" id="result"></div>
+
+    <!-- 按日期的饮食记录 -->
+    <section class="log" id="logBox">
+      <div class="log-head">
+        <b>饮食记录</b>
+        <span>按日期保存 · 找出「吃得下、不反胃」的菜</span>
+      </div>
+      <div class="log-body" id="logBody"></div>
+    </section>
+  </section>
+
+</main>
+
+<!-- 记一笔弹层 -->
+<div class="modal" id="logModal" hidden>
+  <div class="modal-card">
+    <div class="modal-head">
+      <div>
+        <b id="logTitle">记录</b>
+        <span class="modal-sub" id="logSub"></span>
+      </div>
+      <button id="logClose" aria-label="关闭">×</button>
+    </div>
+    <div class="field">
+      <span class="flabel">吃的情况</span>
+      <div class="seg" id="segAte"></div>
+    </div>
+    <div class="field">
+      <span class="flabel">有没有孕反</span>
+      <div class="seg" id="segSym"></div>
+    </div>
+    <input class="modal-note" id="logNote" placeholder="备注：比如「闻着就恶心」「吃完烧心」" autocomplete="off">
+    <button class="primary" id="logSave">保存记录</button>
+  </div>
+</div>
+
+<script>window.AI_ENDPOINT = 'http://127.0.0.1:8000';</script>
+<script src="recipes.js?v=20261211l"></script>
+<script src="data.js?v=20261211l"></script>
+<script src="engine.js?v=20261211l"></script>
+<script src="app.js?v=20261211l"></script>
+<script src="ai.js?v=20261211l"></script>
+</body>
+</html>
