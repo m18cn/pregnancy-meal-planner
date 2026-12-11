@@ -3,3 +3,12 @@ __pycache__/
 *.pyc
 ./ven/
 ./venv/
+
+# 采集产物：由 collector/collect.py 生成，不入库
+/out/
+
+# 一次性迁移/调试备份
+*.bak
+
+# Node 本地缓存（gen-foods 校验脚本无依赖，这里只是兜底）
+node_modules/

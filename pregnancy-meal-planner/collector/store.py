@@ -8,8 +8,9 @@ from datetime import datetime
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
-DB_PATH = BASE_DIR / "recipes.db"
-RAW_DIR = BASE_DIR / "raw"
+OUT_DIR = BASE_DIR.parent / "out"   # 产物统一放项目根 out/，已被 .gitignore 排除
+DB_PATH = OUT_DIR / "recipes.db"
+RAW_DIR = OUT_DIR / "raw"
 PARSER_VERSION = "2.0"
 
 ALIAS = {"西红柿": "番茄", "蕃茄": "番茄", "马铃薯": "土豆", "洋芋": "土豆",
@@ -17,7 +18,8 @@ ALIAS = {"西红柿": "番茄", "蕃茄": "番茄", "马铃薯": "土豆", "洋�
 
 
 def connect() -> sqlite3.Connection:
-    """打开数据库并保证表结构存在"""
+    """打开数据库并保证表结构存在（产物目录不存在时自动创建）"""
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(DB_PATH)
     conn.execute("PRAGMA journal_mode=WAL")
     conn.executescript("""
@@ -82,7 +84,7 @@ def save_raw(conn: sqlite3.Connection, source: str, url: str, content: str) -> b
     digest = sha1(content)
     now = datetime.now()
     rel = Path("raw") / source / (now.strftime("%Y-%m-%d") + ".jsonl")
-    abs_path = BASE_DIR / rel
+    abs_path = OUT_DIR / rel
     abs_path.parent.mkdir(parents=True, exist_ok=True)
     try:
         conn.execute(

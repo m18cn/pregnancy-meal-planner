@@ -4,9 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>孕期每日备餐生成器</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=Noto+Sans+SC:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -32,6 +29,10 @@
       <button id="addBtn">加入</button>
     </div>
     <div class="note" id="inputNote"></div>
+
+    <div class="feelings" id="feelings"></div>
+
+    <div class="quick-toggle-bar" id="quickToggle"></div>
 
     <div class="quick" id="quick"></div>
 
@@ -63,12 +64,16 @@
     <div class="stage-meta" id="stageMeta"></div>
     <div class="result" id="result"></div>
 
+    <!-- 采购清单：来自当天菜单的 needBuy -->
+    <section class="shopping" id="shoppingBox" hidden></section>
+
     <!-- 按日期的饮食记录 -->
     <section class="log" id="logBox">
       <div class="log-head">
         <b>饮食记录</b>
         <span>按日期保存 · 找出「吃得下、不反胃」的菜</span>
       </div>
+      <div class="trait-note" id="traitNote"></div>
       <div class="log-body" id="logBody"></div>
     </section>
   </section>
@@ -86,6 +91,10 @@
       <button id="logClose" aria-label="关闭">×</button>
     </div>
     <div class="field">
+      <span class="flabel">记到哪天</span>
+      <input class="modal-date" id="logDate" type="date" aria-label="记录日期">
+    </div>
+    <div class="field">
       <span class="flabel">吃的情况</span>
       <div class="seg" id="segAte"></div>
     </div>
@@ -99,10 +108,11 @@
 </div>
 
 <script>window.AI_ENDPOINT = 'http://127.0.0.1:8000';</script>
-<script src="recipes.js?v=20261211l"></script>
-<script src="data.js?v=20261211l"></script>
-<script src="engine.js?v=20261211l"></script>
-<script src="app.js?v=20261211l"></script>
-<script src="ai.js?v=20261211l"></script>
+<script src="out/recipes.js?v=20261211m"></script>
+<script src="src/data/foods.runtime.js?v=20261211m"></script>
+<script src="data.js?v=20261211m"></script>
+<script src="engine.js?v=20261211p"></script>
+<script src="app.js?v=20261211o"></script>
+<script src="ai.js?v=20261211p"></script>
 </body>
 </html>

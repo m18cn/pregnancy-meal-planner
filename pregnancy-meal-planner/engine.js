@@ -10,6 +10,33 @@
  * ============================================================ */
 
 /**
+ * 一天里同一「清淡做法」最多出现几次。
+ * 只约束 清蒸/蒸/煮 —— 这三类连着吃才是「三餐都在吃水煮菜」的体感来源。
+ * 按「清淡类合计」计数，不是各算各的：否则 清蒸×2 + 煮×1 仍是三顿水煮。
+ * 炒、烧、炖、煎、凉拌风味不同，不设上限：给它们也设上限会为了换做法去挑高热量菜，
+ * 实测能把一天热量从 ±11 打偏到 ±301，反而更差。
+ */
+const BLAND_COOK_LIMIT = 2;
+const BLAND_COOKS = ['清蒸', '蒸', '煮'];
+
+/** 该做法是否属于「清淡、连着吃会腻」的那一类 */
+function isBlandCook(cook) {
+  return BLAND_COOKS.indexOf(cook) > -1;
+}
+
+/**
+ * 单菜主做法标签（菜名优先、steps 显式兜底），判定逻辑在 app.js 的 dishTraits。
+ * app.js 晚于本文件加载，所以只能调用时解析；取不到就返回空串，引擎照常工作。
+ * @param {object} d DISH_LIB 条目
+ * @returns {string}
+ */
+function primaryCook(d) {
+  if (typeof dishTraits !== 'function') return '';
+  const t = dishTraits(d);
+  return (t && t.cooks && t.cooks[0]) || '';
+}
+
+/**
  * 把菜谱库条目转成页面用的菜品对象
  * @param {object} d DISH_LIB 条目
  * @param {string} flavor 覆盖口味/餐次标签
@@ -20,7 +47,7 @@ function libToDish(d, flavor) {
     return f ? { food: f, need: !state.pantry.has(n) } : null;
   }).filter(Boolean);
 
-  return {
+  const dish = {
     name: d.name,
     items: items,
     kcal: d.kcal,
@@ -29,6 +56,9 @@ function libToDish(d, flavor) {
     steps: d.steps,
     how: d.steps.join(' ')
   };
+  // 把「快速模式超时兜底」标记带到渲染层，否则提示会丢
+  if (d.quickFallback) dish.quickFallback = true;
+  return dish;
 }
 
 /** 主食菜品，按份量缩放热量；ratio=1 时显示「1 碗」 */
@@ -69,42 +99,105 @@ function buildDayEngine(seed, p, stage) {
   const needBuy = new Set();
   const usedNames = [];
   const usedCore = [];
+  let blandUsed = 0;                 // 今天已选的清淡做法（清蒸/蒸/煮）菜数
   const target = stage.kcal;
 
-  /** 候选打分：命中率优先，其次缺得少、复用少 */
-  function candidates(pool, strictReuse) {
-    return pool
+  /** 记下当天已用的菜名 / 食材 / 做法类别，并同步补买清单 */
+  function remember(d) {
+    usedNames.push(d.name);
+    d.core.forEach(n => {
+      usedCore.push(n);
+      if (!state.pantry.has(n)) needBuy.add(n);
+    });
+    if (isBlandCook(primaryCook(d))) blandUsed += 1;
+  }
+
+  /**
+   * 候选打分：命中率优先，其次缺得少、复用少
+   * @param {Array} pool 候选池
+   * @param {boolean} strictReuse 是否要求「至少一样今天还没用过的食材」
+   * @param {boolean} strictCook 是否排除「清淡做法今天已经用满 BLAND_COOK_LIMIT 次」的菜
+   */
+  function candidates(pool, strictReuse, strictCook) {
+    // 「今天不舒服」时先把不合口味的菜剔掉；剔完为空则不过滤，保证总有菜可选
+    const blocks = (typeof feelingBlocks === 'function') ? feelingBlocks() : [];
+    const pool2 = blocks.length
+      ? (pool.filter(d => !blocks.some(b => b.test(d))).length
+        ? pool.filter(d => !blocks.some(b => b.test(d)))
+        : pool)
+      : pool;
+
+    // 「今天不想做饭」：单餐只保留单菜耗时 <= QUICK_LIMIT 的菜。
+    // 耗时口径与渲染一致（dishMinutes：core 食材 FOODS.t 最大值，缺失按 0），
+    // 不把整餐 +5 的固定开销算进筛选，避免误伤本来能做的菜。
+    // 该餐位若一个都不满足，这里不过滤、交给 pick() 走「超时兜底」。
+    const quickOn = state.quickMode === true && typeof dishMinutes === 'function';
+    const quickPool = quickOn
+      ? pool2.filter(d => dishMinutes(d).minutes <= (typeof QUICK_LIMIT === 'number' ? QUICK_LIMIT : 15))
+      : pool2;
+    const obeyQuick = !quickOn || quickPool.length > 0;
+    const base = obeyQuick ? quickPool : pool2;
+
+    return base
       .filter(d => !d.avoid || d.avoid.indexOf(stage.key) === -1)
       .filter(d => usedNames.indexOf(d.name) === -1)
       .map(d => {
         const hit = d.core.filter(n => state.pantry.has(n)).length;
         const reuse = d.core.filter(n => usedCore.indexOf(n) > -1).length;
-        return { d: d, hit: hit, miss: d.core.length - hit, score: hit / d.core.length, reuse: reuse };
+        const cook = primaryCook(d);
+        const bland = isBlandCook(cook);
+        // 用户记过「没吃 / 有反应」的菜降权；只降不排除，避免选项被清空
+        const dislike = (typeof dishFeedback === 'function' && dishFeedback().bad.has(d.name)) ? 1 : 0;
+        return {
+          d: d, hit: hit, miss: d.core.length - hit, score: hit / d.core.length,
+          reuse: reuse, dislike: dislike, cook: cook, bland: bland
+        };
       })
-      .filter(x => !strictReuse || x.reuse < x.d.core.length);
+      .filter(x => !strictReuse || x.reuse < x.d.core.length)
+      // 清淡类今天已选满：只在还有别的做法可选时排除，池子太窄会自动放宽
+      .filter(x => !strictCook || !x.bland || blandUsed < BLAND_COOK_LIMIT);
   }
 
   /**
    * 从池子里选一道菜；先要求「有一样新食材」，没有再放宽
    * 允许缺 1 样辅料，缺的自动进补买清单
+   *
+   * 快速模式下若整个池子都没有 <= QUICK_LIMIT 的菜，
+   * 这里退回「耗时最短」并给菜品打上 quickFallback 标记，
+   * 由渲染层标出「超时兜底」——不报错、不留空。
    */
   function pick(pool, s) {
-    let list = candidates(pool, true);
-    if (!list.length) list = candidates(pool, false);
+    // 逐级放宽：先要求「有一样新食材 + 做法没做满」，再单独放宽做法，最后放宽食材复用
+    let list = candidates(pool, true, true);
+    if (!list.length) list = candidates(pool, false, true);
+    if (!list.length) list = candidates(pool, true, false);
+    if (!list.length) list = candidates(pool, false, false);
+
+    const quickOn = state.quickMode === true && typeof dishMinutes === 'function';
+    const limit = typeof QUICK_LIMIT === 'number' ? QUICK_LIMIT : 15;
+    const anyQuick = quickOn && list.some(x => dishMinutes(x.d).minutes <= limit);
+
+    if (quickOn && list.length && !anyQuick) {
+      // 整池都超时：按耗时升序，取最短的那道作为兜底
+      const sorted = list.slice().sort((a, b) => {
+        const d = dishMinutes(a.d).minutes - dishMinutes(b.d).minutes;
+        return d || a.dislike - b.dislike || b.score - a.score;
+      });
+      const chosen = sorted[0].d;
+      remember(chosen);
+      return Object.assign({}, chosen, { quickFallback: true });
+    }
 
     for (let allow = 1; allow <= 3; allow++) {
       const ok = list.filter(x => x.miss <= allow);
       if (!ok.length) continue;
       ok.sort((a, b) =>
+        a.dislike - b.dislike ||
         b.score - a.score || a.miss - b.miss || a.reuse - b.reuse || a.d.kcal - b.d.kcal);
       // 取前 3 个较优候选轮换，保证「换一换」真的能变
       const shortlist = ok.slice(0, Math.min(3, ok.length));
       const chosen = cyc(shortlist, s).d;
-      usedNames.push(chosen.name);
-      chosen.core.forEach(n => {
-        usedCore.push(n);
-        if (!state.pantry.has(n)) needBuy.add(n);
-      });
+      remember(chosen);
       return chosen;
     }
     return null;
@@ -263,4 +356,12 @@ function buildDayEngine(seed, p, stage) {
     missing: Array.from(missing),
     needBuy: Array.from(needBuy)
   };
+}
+
+/** 乳品的叫法 */
+function dairyLabel(food) {
+  if (has(food, 'milk')) return '温牛奶';
+  if (has(food, 'yogurt')) return '无糖酸奶';
+  if (has(food, 'soy')) return '热豆浆';
+  return food.n;
 }

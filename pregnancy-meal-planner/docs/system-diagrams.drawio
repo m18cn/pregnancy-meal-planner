@@ -1,0 +1,387 @@
+<mxfile host="localhost" pages="4">
+  <diagram id="arch" name="系统架构">
+    <mxGraphModel dx="2572" dy="1295" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="t_title" parent="1" style="text;fontSize=16;fontStyle=1;align=left;verticalAlign=middle;whiteSpace=wrap;html=1;" value="XCRM 后端数据库表关系 · 测试库实测（14 表 / 166 列）" vertex="1">
+          <mxGeometry height="24" width="900" x="40" y="6" as="geometry" />
+        </mxCell>
+        <mxCell id="t_user" parent="1" style="swimlane;startSize=30;container=1;collapsible=0;fillColor=#334155;fontColor=#ffffff;swimlaneFillColor=#ffffff;strokeColor=#64748b;fontStyle=1;fontSize=12;rounded=0;whiteSpace=wrap;html=1;" value="sys_user（账号）" vertex="1">
+          <mxGeometry height="178" width="310" x="40" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="b_user" parent="t_user" style="text;align=left;verticalAlign=top;spacing=6;fontSize=11;strokeColor=none;fillColor=none;whiteSpace=wrap;html=1;" value="id | uuid | PK | 主键&lt;br&gt;account | varchar(64) | UK | 登录名&lt;br&gt;display_name | varchar(64) | 显示名&lt;br&gt;phone | varchar(20) | 手机号&lt;br&gt;is_admin | boolean | 是否管理员&lt;br&gt;status | smallint | 1启用/0停用&lt;br&gt;last_login_time | timestamptz | 最近登录&lt;br&gt;create_time | timestamptz | 创建时间&lt;br&gt;update_time | timestamptz | 更新时间&lt;br&gt;deleted | smallint | 逻辑删除" vertex="1">
+          <mxGeometry height="180" width="310" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="t_dtype" parent="1" style="swimlane;startSize=30;container=1;collapsible=0;fillColor=#334155;fontColor=#ffffff;swimlaneFillColor=#ffffff;strokeColor=#64748b;fontStyle=1;fontSize=12;rounded=0;whiteSpace=wrap;html=1;" value="sys_dict_type（字典）" vertex="1">
+          <mxGeometry height="108" width="310" x="40" y="238" as="geometry" />
+        </mxCell>
+        <mxCell id="b_dtype" parent="t_dtype" style="text;align=left;verticalAlign=top;spacing=6;fontSize=11;strokeColor=none;fillColor=none;whiteSpace=wrap;html=1;" value="id | uuid | PK | 主键&lt;br&gt;code | varchar(64) | UK | 类型编码&lt;br&gt;name | varchar(64) | 显示名&lt;br&gt;remark | varchar(255) | 说明&lt;br&gt;create_time | timestamptz | 创建时间" vertex="1">
+          <mxGeometry height="95" width="310" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="t_ditem" parent="1" style="swimlane;startSize=30;container=1;collapsible=0;fillColor=#334155;fontColor=#ffffff;swimlaneFillColor=#ffffff;strokeColor=#64748b;fontStyle=1;fontSize=12;rounded=0;whiteSpace=wrap;html=1;" value="sys_dict_item（字典）" vertex="1">
+          <mxGeometry height="138" width="310" x="40" y="366" as="geometry" />
+        </mxCell>
+        <mxCell id="b_ditem" parent="t_ditem" style="text;align=left;verticalAlign=top;spacing=6;fontSize=11;strokeColor=none;fillColor=none;whiteSpace=wrap;html=1;" value="id | uuid | PK | 主键&lt;br&gt;type_code | uuid | FK | 所属类型&lt;br&gt;code | varchar(64) | 项编码&lt;br&gt;name | varchar(64) | 显示名&lt;br&gt;sort_no | integer | 排序&lt;br&gt;enabled | smallint | 1启用/0停用&lt;br&gt;create_time | timestamptz | 创建时间" vertex="1">
+          <mxGeometry height="129" width="310" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="t_config" parent="1" style="swimlane;startSize=30;container=1;collapsible=0;fillColor=#334155;fontColor=#ffffff;swimlaneFillColor=#ffffff;strokeColor=#64748b;fontStyle=1;fontSize=12;rounded=0;whiteSpace=wrap;html=1;" value="sys_config（字典）" vertex="1">
+          <mxGeometry height="108" width="310" x="40" y="524" as="geometry" />
+        </mxCell>
+        <mxCell id="b_config" parent="t_config" style="text;align=left;verticalAlign=top;spacing=6;fontSize=11;strokeColor=none;fillColor=none;whiteSpace=wrap;html=1;" value="id | uuid | PK | 主键&lt;br&gt;key | varchar(100) | UK | 配置键&lt;br&gt;value | jsonb | 配置值&lt;br&gt;remark | varchar(255) | 说明&lt;br&gt;update_time | timestamptz | 修改时间" vertex="1">
+          <mxGeometry height="95" width="310" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="t_rule" parent="1" style="swimlane;startSize=30;container=1;collapsible=0;fontColor=#ffffff;swimlaneFillColor=#ffffff;strokeColor=#64748b;fontStyle=1;fontSize=12;rounded=0;fillColor=#78716c;whiteSpace=wrap;html=1;" value="call_rule（遗留副本）" vertex="1">
+          <mxGeometry height="138" width="310" x="40" y="652" as="geometry" />
+        </mxCell>
+        <mxCell id="b_rule" parent="t_rule" style="text;align=left;verticalAlign=top;spacing=6;fontSize=11;strokeColor=none;fillColor=none;whiteSpace=wrap;html=1;" value="id | uuid | PK | 主键&lt;br&gt;module | varchar(32) | script/grading&lt;br&gt;name | varchar(100) | 名称&lt;br&gt;text | text | 提示词全文&lt;br&gt;create_time | timestamptz | 创建时间&lt;br&gt;update_time | timestamptz | 更新时间&lt;br&gt;deleted | smallint | 逻辑删除" vertex="1">
+          <mxGeometry height="129" width="310" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="t_crm" parent="1" style="swimlane;startSize=30;container=1;collapsible=0;fillColor=#334155;fontColor=#ffffff;swimlaneFillColor=#ffffff;strokeColor=#64748b;fontStyle=1;fontSize=12;rounded=0;whiteSpace=wrap;html=1;" value="crm_customer（客户）" vertex="1">
+          <mxGeometry height="510" width="330" x="390" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="b_crm" parent="t_crm" style="text;align=left;verticalAlign=top;spacing=6;fontSize=11;strokeColor=none;fillColor=none;whiteSpace=wrap;html=1;" value="id | uuid | PK | 主键&lt;br&gt;name | varchar(64) | 联系人&lt;br&gt;company | varchar(255) | 公司&lt;br&gt;title | varchar(64) | 职位&lt;br&gt;phone | varchar(20) | UK | 手机号(全表唯一)&lt;br&gt;phone_raw | varchar(32) | 原始号码&lt;br&gt;landline | varchar(32) | 固话&lt;br&gt;address | varchar(255) | 地址&lt;br&gt;legal_person | varchar(64) | 法人&lt;br&gt;business_term | varchar(64) | 营业期限&lt;br&gt;registered_capital | varchar(64) | 注册资本&lt;br&gt;found_date | date | 成立日期&lt;br&gt;employee_count | varchar(32) | 员工规模&lt;br&gt;annual_revenue | varchar(64) | 年营业额&lt;br&gt;main_product | varchar(255) | 主营产品&lt;br&gt;main_customers | varchar(255) | 主要客户&lt;br&gt;main_market | varchar(64) | 主要市场&lt;br&gt;company_profile | text | 公司简介&lt;br&gt;quote | varchar(255) | 报价&lt;br&gt;source_tag | varchar(64) | 来源标签&lt;br&gt;source_url | varchar(512) | 来源链接&lt;br&gt;blacklist | smallint | 1拉黑/0正常&lt;br&gt;blacklist_reason | varchar(200) | 拉黑原因&lt;br&gt;blacklist_by | varchar(64) | 拉黑人&lt;br&gt;blacklist_time | timestamptz | 拉黑时间&lt;br&gt;deleted | smallint | 逻辑删除&lt;br&gt;deleted_reason | varchar(200) | 删除原因&lt;br&gt;deleted_by | varchar(64) | 删除人&lt;br&gt;deleted_time | timestamptz | 删除时间&lt;br&gt;remark | text | 共享备注&lt;br&gt;remark_time | timestamptz | 备注时间&lt;br&gt;created_by | varchar(64) | 录入人&lt;br&gt;create_time | timestamptz | 创建时间&lt;br&gt;update_time | timestamptz | 更新时间" vertex="1">
+          <mxGeometry height="588" width="330" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="t_import" parent="1" style="swimlane;startSize=30;container=1;collapsible=0;fillColor=#334155;fontColor=#ffffff;swimlaneFillColor=#ffffff;strokeColor=#64748b;fontStyle=1;fontSize=12;rounded=0;whiteSpace=wrap;html=1;" value="customer_import_failure_batch（客户）" vertex="1">
+          <mxGeometry height="122" width="330" x="390" y="570" as="geometry" />
+        </mxCell>
+        <mxCell id="b_import" parent="t_import" style="text;align=left;verticalAlign=top;spacing=6;fontSize=11;strokeColor=none;fillColor=none;whiteSpace=wrap;html=1;" value="id | uuid | PK | 主键&lt;br&gt;operator_id | uuid | 操作员 sys_user.id&lt;br&gt;file_name | varchar(255) | 文件名&lt;br&gt;row_count | integer | 失败行数&lt;br&gt;content | text | 失败行 CSV&lt;br&gt;created_at | timestamptz | 批次时间" vertex="1">
+          <mxGeometry height="112" width="330" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="t_task" parent="1" style="swimlane;startSize=30;container=1;collapsible=0;fillColor=#334155;fontColor=#ffffff;swimlaneFillColor=#ffffff;strokeColor=#64748b;fontStyle=1;fontSize=12;rounded=0;whiteSpace=wrap;html=1;" value="call_task（外呼）" vertex="1">
+          <mxGeometry height="358" width="360" x="820" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="b_task" parent="t_task" style="text;align=left;verticalAlign=top;spacing=6;fontSize=11;strokeColor=none;fillColor=none;whiteSpace=wrap;html=1;" value="id | uuid | PK | 主键&lt;br&gt;name | varchar(128) | 任务名&lt;br&gt;script_id | uuid | 话术 call_prompt.id&lt;br&gt;grading_id | uuid | FK | 分级 call_prompt.id&lt;br&gt;tag_code | varchar(32) | 意向集合 A,B&lt;br&gt;call_window | varchar(128) | 拨打时段&lt;br&gt;redial_interval | integer | 重播间隔(分)&lt;br&gt;customer_limit | integer | 单客上限&lt;br&gt;target_count | integer | 覆盖客户数&lt;br&gt;done_count | integer | 已拨打数&lt;br&gt;connected_count | integer | 接通数&lt;br&gt;status | varchar(16) | 状态机 8 值&lt;br&gt;end_time | timestamptz | 结束时间&lt;br&gt;last_task_id | uuid | 上次任务(自关联)&lt;br&gt;max_call_duration_minutes | integer | 单通上限(分)&lt;br&gt;goal_confirm_phrase | varchar(200) | 挂断确认语&lt;br&gt;goal_hangup_guard_seconds | smallint | 挂断等待秒&lt;br&gt;silence_nudge_seconds | smallint | 静默接话秒&lt;br&gt;silence_nudge_max | smallint | 静默挂断次数&lt;br&gt;only_uncalled | smallint | 仅未拨打客户&lt;br&gt;create_time | timestamptz | 创建时间&lt;br&gt;update_time | timestamptz | 更新时间&lt;br&gt;deleted | smallint | 逻辑删除" vertex="1">
+          <mxGeometry height="401" width="360" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="t_tc" parent="1" style="swimlane;startSize=30;container=1;collapsible=0;fillColor=#334155;fontColor=#ffffff;swimlaneFillColor=#ffffff;strokeColor=#64748b;fontStyle=1;fontSize=12;rounded=0;whiteSpace=wrap;html=1;" value="call_task_customer（外呼）" vertex="1">
+          <mxGeometry height="250" width="360" x="820" y="448" as="geometry" />
+        </mxCell>
+        <mxCell id="b_tc" parent="t_tc" style="text;align=left;verticalAlign=top;spacing=6;fontSize=11;strokeColor=none;fillColor=none;whiteSpace=wrap;html=1;" value="task_id | uuid | PK,FK | 任务&lt;br&gt;customer_id | uuid | PK,FK | 客户&lt;br&gt;status | varchar(16) | 任务内状态&lt;br&gt;last_call_time | timestamptz | 最近拨打&lt;br&gt;dialer_call_id | varchar(64) | 引擎 callId&lt;br&gt;dial_started_at | timestamptz | 拨号开始&lt;br&gt;latest_session_id | uuid | 最近一通&lt;br&gt;latest_levels | text[] | 最近等级&lt;br&gt;latest_score | smallint | 最近分数&lt;br&gt;latest_result | varchar(16) | 最近结果&lt;br&gt;call_count | integer | 累计拨打&lt;br&gt;connected_count | integer | 累计接通&lt;br&gt;create_time | timestamptz | 纳入时间&lt;br&gt;update_time | timestamptz | 更新时间&lt;br&gt;deleted | smallint | 逻辑删除" vertex="1">
+          <mxGeometry height="265" width="360" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="t_faq" parent="1" style="swimlane;startSize=30;container=1;collapsible=0;fillColor=#334155;fontColor=#ffffff;swimlaneFillColor=#ffffff;strokeColor=#64748b;fontStyle=1;fontSize=12;rounded=0;whiteSpace=wrap;html=1;" value="call_faq（外呼）" vertex="1">
+          <mxGeometry height="182" width="360" x="820" y="718" as="geometry" />
+        </mxCell>
+        <mxCell id="b_faq" parent="t_faq" style="text;align=left;verticalAlign=top;spacing=6;fontSize=11;strokeColor=none;fillColor=none;whiteSpace=wrap;html=1;" value="id | uuid | PK | 主键&lt;br&gt;question | varchar(200) | UK | 问题原文&lt;br&gt;question_vector | real[] | 1536维向量&lt;br&gt;answer | varchar(1000) | 回答原文&lt;br&gt;answer_vector | real[] | 1536维向量&lt;br&gt;embedding_model | varchar(64) | 向量模型&lt;br&gt;embedding_dim | smallint | 向量维度&lt;br&gt;create_time | timestamptz | 创建时间&lt;br&gt;update_time | timestamptz | 更新时间&lt;br&gt;deleted | smallint | 逻辑删除" vertex="1">
+          <mxGeometry height="180" width="360" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="t_tfaq" parent="1" style="swimlane;startSize=30;container=1;collapsible=0;fillColor=#334155;fontColor=#ffffff;swimlaneFillColor=#ffffff;strokeColor=#64748b;fontStyle=1;fontSize=12;rounded=0;whiteSpace=wrap;html=1;" value="call_task_faq（外呼）" vertex="1">
+          <mxGeometry height="122" width="360" x="820" y="920" as="geometry" />
+        </mxCell>
+        <mxCell id="b_tfaq" parent="t_tfaq" style="text;align=left;verticalAlign=top;spacing=6;fontSize=11;strokeColor=none;fillColor=none;whiteSpace=wrap;html=1;" value="task_id | uuid | PK,FK | 任务&lt;br&gt;faq_id | uuid | PK,FK | 问答&lt;br&gt;sort_no | integer | 任务内顺序&lt;br&gt;create_time | timestamptz | 创建时间&lt;br&gt;update_time | timestamptz | 更新时间&lt;br&gt;deleted | smallint | 逻辑删除" vertex="1">
+          <mxGeometry height="112" width="360" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="t_lease" parent="1" style="swimlane;startSize=30;container=1;collapsible=0;fillColor=#334155;fontColor=#ffffff;swimlaneFillColor=#ffffff;strokeColor=#64748b;fontStyle=1;fontSize=12;rounded=0;whiteSpace=wrap;html=1;" value="outbound_dispatch_lease（外呼）" vertex="1">
+          <mxGeometry height="108" width="360" x="820" y="1062" as="geometry" />
+        </mxCell>
+        <mxCell id="b_lease" parent="t_lease" style="text;align=left;verticalAlign=top;spacing=6;fontSize=11;strokeColor=none;fillColor=none;whiteSpace=wrap;html=1;" value="lock_key | bigint | PK | 固定键&lt;br&gt;holder_id | varchar(128) | 持有实例&lt;br&gt;heartbeat_at | timestamptz | 续约时间&lt;br&gt;created_at | timestamptz | 创建时间&lt;br&gt;updated_at | timestamptz | 更新时间" vertex="1">
+          <mxGeometry height="95" width="360" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="t_prompt" parent="1" style="swimlane;startSize=30;container=1;collapsible=0;fillColor=#334155;fontColor=#ffffff;swimlaneFillColor=#ffffff;strokeColor=#64748b;fontStyle=1;fontSize=12;rounded=0;whiteSpace=wrap;html=1;" value="call_prompt（提示词）" vertex="1">
+          <mxGeometry height="138" width="320" x="1260" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="b_prompt" parent="t_prompt" style="text;align=left;verticalAlign=top;spacing=6;fontSize=11;strokeColor=none;fillColor=none;whiteSpace=wrap;html=1;" value="id | uuid | PK | 主键&lt;br&gt;module | varchar(32) | script/grading&lt;br&gt;name | varchar(100) | 名称&lt;br&gt;text | text | 提示词全文&lt;br&gt;create_time | timestamptz | 创建时间&lt;br&gt;update_time | timestamptz | 更新时间&lt;br&gt;deleted | smallint | 逻辑删除" vertex="1">
+          <mxGeometry height="129" width="320" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="t_session" parent="1" style="swimlane;startSize=30;container=1;collapsible=0;fillColor=#334155;fontColor=#ffffff;swimlaneFillColor=#ffffff;strokeColor=#64748b;fontStyle=1;fontSize=12;rounded=0;whiteSpace=wrap;html=1;" value="call_session（通话）" vertex="1">
+          <mxGeometry height="398" width="320" x="1260" y="198" as="geometry" />
+        </mxCell>
+        <mxCell id="b_session" parent="t_session" style="text;align=left;verticalAlign=top;spacing=6;fontSize=11;strokeColor=none;fillColor=none;whiteSpace=wrap;html=1;" value="id | uuid | PK | 主键&lt;br&gt;task_id | uuid | FK | 任务&lt;br&gt;customer_id | uuid | FK | 客户&lt;br&gt;round_no | smallint | 累计第几通&lt;br&gt;dialer_call_id | varchar(64) | 引擎 callId&lt;br&gt;direction | varchar(8) | outbound/inbound&lt;br&gt;start_time | timestamptz | 拨号开始&lt;br&gt;answer_time | timestamptz | 接通时间&lt;br&gt;end_time | timestamptz | 挂断时间&lt;br&gt;duration | smallint | 时长(秒)&lt;br&gt;result | varchar(16) | 结果&lt;br&gt;hangup_by | varchar(8) | 挂断方&lt;br&gt;hangup_cause | varchar(64) | FS原因&lt;br&gt;ring_duration_sec | smallint | 响铃秒&lt;br&gt;recording_url | text | 录音URL&lt;br&gt;recording_size_bytes | bigint | 录音字节&lt;br&gt;dialog | text | 对话内容&lt;br&gt;level | text[] | 等级集合&lt;br&gt;score | smallint | 意向分0-100&lt;br&gt;summary | text | 话后小结&lt;br&gt;suggested_action | varchar(255) | 建议动作&lt;br&gt;status | varchar(16) | 判定状态&lt;br&gt;call_state | varchar(16) | 通话生命周期&lt;br&gt;judge_attempts | smallint | 判定失败次数&lt;br&gt;create_time | timestamptz | 创建时间&lt;br&gt;update_time | timestamptz | 更新时间" vertex="1">
+          <mxGeometry height="452" width="320" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="e_dict" edge="1" parent="1" source="t_dtype" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;html=1;" target="t_ditem" value="type_code">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_crm_tc" edge="1" parent="1" source="t_crm" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;exitX=1;exitY=0.9;entryX=0;entryY=0.3;html=1;" target="t_tc" value="customer_id">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_task_tc" edge="1" parent="1" source="t_task" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;html=1;" target="t_tc" value="task_id">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_tc_session" edge="1" parent="1" source="t_tc" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;jumpStyle=arc;jumpSize=8;html=1;" target="t_session" value="复合外键">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1210" y="573" />
+              <mxPoint x="1210" y="397" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_task_tfaq" edge="1" parent="1" source="t_task" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=1;entryY=0.5;jumpStyle=arc;jumpSize=8;html=1;" target="t_tfaq" value="task_id">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1200" y="219" />
+              <mxPoint x="1200" y="981" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_faq_tfaq" edge="1" parent="1" source="t_faq" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;html=1;" target="t_tfaq" value="faq_id">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_prompt_grading" edge="1" parent="1" source="t_prompt" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;exitX=0;exitY=0.35;entryX=1;entryY=0.25;html=1;" target="t_task" value="grading_id">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_prompt_script" edge="1" parent="1" source="t_prompt" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;strokeWidth=1.2;dashed=1;fontSize=10;labelBackgroundColor=#ffffff;exitX=0;exitY=0.7;entryX=1;entryY=0.45;html=1;" target="t_task" value="script_id">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n_note" parent="1" style="rounded=1;fillColor=#f8fafc;strokeColor=#cbd5e1;align=left;verticalAlign=top;spacing=8;fontSize=10;fontColor=#334155;whiteSpace=wrap;html=1;" value="读数口径：测试库 192.168.31.124:5432/xcrm · public 14 张基表 / 166 列，pg_catalog 只读核对（2026-12-11）。实线=库内物理外键；虚线=代码逻辑关联。call_rule 与 call_prompt 并存，call_rule 为更名遗留副本（待清理）；call_task 的 4 个 AI 参数 NOT NULL 迁移尚未在测试库执行。" vertex="1">
+          <mxGeometry height="70" width="1500" x="40" y="1200" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="j2gy7vjq-6m2o" name="孕期·系统架构">
+    <mxGraphModel dx="2186" dy="1101" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" parent="1" style="rounded=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=11;whiteSpace=wrap;html=1;" value="食谱站点&lt;br&gt;&lt;font style=&#39;font-size:9px&#39;&gt;三个公开菜谱站&lt;/font&gt;" vertex="1">
+          <mxGeometry height="50" width="110" x="30" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="3" parent="1" style="rounded=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;whiteSpace=wrap;html=1;" value="collect.py&lt;br&gt;&lt;font style=&#39;font-size:9px&#39;&gt;抓取 · 解析 · 去重&lt;/font&gt;" vertex="1">
+          <mxGeometry height="50" width="110" x="170" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="4" parent="1" style="rounded=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;whiteSpace=wrap;html=1;" value="store.py&lt;br&gt;&lt;font style=&#39;font-size:9px&#39;&gt;SQLite 去重&lt;/font&gt;" vertex="1">
+          <mxGeometry height="50" width="110" x="310" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="5" parent="1" style="rounded=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;whiteSpace=wrap;html=1;" value="out/recipes.db" vertex="1">
+          <mxGeometry height="50" width="110" x="450" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="6" parent="1" style="rounded=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;whiteSpace=wrap;html=1;" value="out/recipes.js&lt;br&gt;&lt;font style=&#39;font-size:9px&#39;&gt;采集结果&lt;/font&gt;" vertex="1">
+          <mxGeometry height="50" width="110" x="590" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="7" parent="1" style="rounded=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;whiteSpace=wrap;html=1;" value="foods.json&lt;br&gt;&lt;font style=&#39;font-size:9px&#39;&gt;唯一事实源&lt;/font&gt;" vertex="1">
+          <mxGeometry height="50" width="110" x="30" y="140" as="geometry" />
+        </mxCell>
+        <mxCell id="8" parent="1" style="rounded=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;whiteSpace=wrap;html=1;" value="gen-foods.mjs&lt;br&gt;&lt;font style=&#39;font-size:9px&#39;&gt;JSON → runtime.js&lt;/font&gt;" vertex="1">
+          <mxGeometry height="50" width="110" x="170" y="140" as="geometry" />
+        </mxCell>
+        <mxCell id="9" parent="1" style="rounded=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;whiteSpace=wrap;html=1;" value="FOODS&lt;br&gt;&lt;font style=&#39;font-size:9px&#39;&gt;foods.runtime.js&lt;/font&gt;" vertex="1">
+          <mxGeometry height="50" width="110" x="310" y="140" as="geometry" />
+        </mxCell>
+        <mxCell id="10" parent="1" style="rounded=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;whiteSpace=wrap;html=1;" value="data.js&lt;br&gt;&lt;font style=&#39;font-size:9px&#39;&gt;菜谱 · 阶段 · 忌口&lt;/font&gt;" vertex="1">
+          <mxGeometry height="50" width="110" x="450" y="140" as="geometry" />
+        </mxCell>
+        <mxCell id="11" parent="1" style="rounded=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=11;whiteSpace=wrap;html=1;" value="浏览器&lt;br&gt;&lt;font style=&#39;font-size:9px&#39;&gt;file:// 打开&lt;/font&gt;" vertex="1">
+          <mxGeometry height="50" width="110" x="30" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="12" parent="1" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;whiteSpace=wrap;html=1;" value="index.html&lt;br&gt;&lt;font style=&#39;font-size:9px&#39;&gt;加载 6 个脚本&lt;/font&gt;" vertex="1">
+          <mxGeometry height="50" width="110" x="170" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="13" parent="1" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;whiteSpace=wrap;html=1;" value="app.js&lt;br&gt;&lt;font style=&#39;font-size:9px&#39;&gt;状态 · 渲染 · 事件&lt;/font&gt;" vertex="1">
+          <mxGeometry height="50" width="110" x="310" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="14" parent="1" style="rounded=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;whiteSpace=wrap;html=1;" value="engine.js&lt;br&gt;&lt;font style=&#39;font-size:9px&#39;&gt;buildDayEngine&lt;/font&gt;" vertex="1">
+          <mxGeometry height="50" width="110" x="450" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="15" value="ai.js&lt;br&gt;&lt;font style=&#39;font-size:9px&#39;&gt;AI 按钮 · 本地&lt;/font&gt;" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="620" y="240" width="110" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="16" parent="1" style="rounded=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;whiteSpace=wrap;html=1;" value="localStorage&lt;br&gt;&lt;font style=&#39;font-size:9px&#39;&gt;记录 + 勾选&lt;/font&gt;" vertex="1">
+          <mxGeometry height="50" width="110" x="310" y="340" as="geometry" />
+        </mxCell>
+        <mxCell id="17" value="server.py&lt;br&gt;&lt;font style=&#39;font-size:9px&#39;&gt;FastAPI :8000&lt;/font&gt;" style="rounded=1;fillColor=#fff2cc;strokeColor=#d6b656;dashed=1;fontSize=11;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="620" y="340" width="110" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="18" parent="1" style="text;fontSize=11;align=left;verticalAlign=middle;fontColor=#333333;whiteSpace=wrap;html=1;" value="运行时：file:// 直接打开，无后端；AI 按钮 / 换一换 / 感受筛选全部在本地完成" vertex="1">
+          <mxGeometry height="24" width="740" x="30" y="420" as="geometry" />
+        </mxCell>
+        <mxCell id="19" parent="1" style="text;fontSize=11;align=left;verticalAlign=middle;fontColor=#333333;whiteSpace=wrap;html=1;" value="数据：foods.json 是唯一事实源 → foods.runtime.js；out/recipes.js 采集结果按菜名去重后追加进 DISH_LIB" vertex="1">
+          <mxGeometry height="24" width="740" x="30" y="448" as="geometry" />
+        </mxCell>
+        <mxCell id="20" parent="1" style="text;fontSize=11;align=left;verticalAlign=middle;fontColor=#333333;whiteSpace=wrap;html=1;" value="采集与模型：collect.py 手动运行（美食天下默认跳过）；server.py 保留 /api/plan 与 /api/chat，但前端已无调用点" vertex="1">
+          <mxGeometry height="24" width="740" x="30" y="476" as="geometry" />
+        </mxCell>
+        <mxCell id="21" edge="1" parent="1" source="2" style="edgeStyle=orthogonalEdgeStyle;fontSize=9;endArrow=classic;exitX=1;exitY=0.5;entryX=0;entryY=0.5;html=1;" target="3" value="抓取">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="22" edge="1" parent="1" source="3" style="edgeStyle=orthogonalEdgeStyle;fontSize=9;endArrow=classic;exitX=1;exitY=0.5;entryX=0;entryY=0.5;html=1;" target="4" value="解析">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="23" edge="1" parent="1" source="4" style="edgeStyle=orthogonalEdgeStyle;fontSize=9;endArrow=classic;exitX=1;exitY=0.5;entryX=0;entryY=0.5;html=1;" target="5" value="去重入库">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="24" edge="1" parent="1" source="5" style="edgeStyle=orthogonalEdgeStyle;fontSize=9;endArrow=classic;exitX=1;exitY=0.5;entryX=0;entryY=0.5;html=1;" target="6" value="导出">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="25" edge="1" parent="1" source="6" style="edgeStyle=orthogonalEdgeStyle;fontSize=9;endArrow=classic;exitX=0.5;exitY=1;entryX=0.5;entryY=0;html=1;" target="10" value="按名去重追加">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="645" y="115" />
+              <mxPoint x="505" y="115" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="26" edge="1" parent="1" source="7" style="edgeStyle=orthogonalEdgeStyle;fontSize=9;endArrow=classic;exitX=1;exitY=0.5;entryX=0;entryY=0.5;html=1;" target="8" value="读取">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="27" edge="1" parent="1" source="8" style="edgeStyle=orthogonalEdgeStyle;fontSize=9;endArrow=classic;exitX=1;exitY=0.5;entryX=0;entryY=0.5;html=1;" target="9" value="写入">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="28" edge="1" parent="1" source="9" style="edgeStyle=orthogonalEdgeStyle;fontSize=9;endArrow=classic;exitX=0.5;exitY=1;entryX=0.45;entryY=0;html=1;" target="14" value="FOODS 查表">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="365" y="205" />
+              <mxPoint x="500" y="205" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="29" edge="1" parent="1" source="10" style="edgeStyle=orthogonalEdgeStyle;fontSize=9;endArrow=classic;exitX=0.5;exitY=1;entryX=0.5;entryY=0;html=1;" target="14" value="读 DISH_LIB">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="30" edge="1" parent="1" source="11" style="edgeStyle=orthogonalEdgeStyle;fontSize=9;endArrow=classic;exitX=1;exitY=0.5;entryX=0;entryY=0.5;html=1;" target="12" value="打开页面">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="31" edge="1" parent="1" source="12" style="edgeStyle=orthogonalEdgeStyle;fontSize=9;endArrow=classic;exitX=1;exitY=0.5;entryX=0;entryY=0.5;html=1;" target="13" value="启动绑定">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="32" edge="1" parent="1" source="13" style="edgeStyle=orthogonalEdgeStyle;fontSize=9;endArrow=classic;exitX=1;exitY=0.5;entryX=0;entryY=0.5;html=1;" target="14" value="调用引擎">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="33" value="seed+1" style="edgeStyle=orthogonalEdgeStyle;fontSize=9;endArrow=classic;exitX=0;exitY=0.5;entryX=1;entryY=0.5;html=1;" edge="1" parent="1" source="15" target="14">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="34" edge="1" parent="1" source="13" style="edgeStyle=orthogonalEdgeStyle;fontSize=9;endArrow=classic;exitX=0.5;exitY=1;entryX=0.5;entryY=0;html=1;" target="16" value="读写记录">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="35" edge="1" parent="1" source="15" style="edgeStyle=orthogonalEdgeStyle;fontSize=9;endArrow=classic;dashed=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;html=1;" target="17" value="free 模式（无入口）">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="2i2wf1vn-8vn7" name="孕期·功能交互">
+    <mxGraphModel dx="2186" dy="1101" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" parent="1" style="rounded=0;fillColor=none;strokeColor=#999999;dashed=1;verticalAlign=top;fontStyle=1;fontSize=12;whiteSpace=wrap;html=1;" value="① 输入食材" vertex="1">
+          <mxGeometry height="210" width="140" x="20" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="10" parent="2" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=10;whiteSpace=wrap;html=1;" value="快捷食材点选" vertex="1">
+          <mxGeometry height="30" width="120" x="10" y="72" as="geometry" />
+        </mxCell>
+        <mxCell id="11" parent="2" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=10;whiteSpace=wrap;html=1;" value="输入框 + 回车" vertex="1">
+          <mxGeometry height="30" width="120" x="10" y="106" as="geometry" />
+        </mxCell>
+        <mxCell id="12" parent="2" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=10;whiteSpace=wrap;html=1;" value="载入示例 / 清空" vertex="1">
+          <mxGeometry height="30" width="120" x="10" y="140" as="geometry" />
+        </mxCell>
+        <mxCell id="13" parent="2" style="rounded=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=10;whiteSpace=wrap;html=1;" value="打开页面" vertex="1">
+          <mxGeometry height="30" width="120" x="10" y="38" as="geometry" />
+        </mxCell>
+        <mxCell id="3" parent="1" style="rounded=0;fillColor=none;strokeColor=#999999;dashed=1;verticalAlign=top;fontStyle=1;fontSize=12;whiteSpace=wrap;html=1;" value="② 筛选条件" vertex="1">
+          <mxGeometry height="210" width="140" x="180" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="20" parent="3" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=10;whiteSpace=wrap;html=1;" value="孕期阶段切换" vertex="1">
+          <mxGeometry height="30" width="120" x="10" y="38" as="geometry" />
+        </mxCell>
+        <mxCell id="21" parent="3" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=10;whiteSpace=wrap;html=1;" value="今日不适（多选）" vertex="1">
+          <mxGeometry height="30" width="120" x="10" y="72" as="geometry" />
+        </mxCell>
+        <mxCell id="22" parent="3" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=10;whiteSpace=wrap;html=1;" value="今天不想做饭" vertex="1">
+          <mxGeometry height="30" width="120" x="10" y="106" as="geometry" />
+        </mxCell>
+        <mxCell id="4" parent="1" style="rounded=0;fillColor=none;strokeColor=#999999;dashed=1;verticalAlign=top;fontStyle=1;fontSize=12;whiteSpace=wrap;html=1;" value="③ 生成三餐" vertex="1">
+          <mxGeometry height="210" width="140" x="340" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="30" parent="4" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=10;whiteSpace=wrap;html=1;" value="生成今日三餐" vertex="1">
+          <mxGeometry height="30" width="120" x="10" y="38" as="geometry" />
+        </mxCell>
+        <mxCell id="31" parent="4" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=10;whiteSpace=wrap;html=1;" value="AI 搭配（本地）" vertex="1">
+          <mxGeometry height="30" width="120" x="10" y="72" as="geometry" />
+        </mxCell>
+        <mxCell id="32" parent="4" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=10;whiteSpace=wrap;html=1;" value="换一换组合" vertex="1">
+          <mxGeometry height="30" width="120" x="10" y="106" as="geometry" />
+        </mxCell>
+        <mxCell id="33" parent="4" style="rounded=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=10;whiteSpace=wrap;html=1;" value="规则引擎重排" vertex="1">
+          <mxGeometry height="30" width="120" x="10" y="140" as="geometry" />
+        </mxCell>
+        <mxCell id="5" parent="1" style="rounded=0;fillColor=none;strokeColor=#999999;dashed=1;verticalAlign=top;fontStyle=1;fontSize=12;whiteSpace=wrap;html=1;" value="④ 结果与操作" vertex="1">
+          <mxGeometry height="210" width="140" x="500" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="40" parent="5" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=10;whiteSpace=wrap;html=1;" value="三餐卡片" vertex="1">
+          <mxGeometry height="30" width="120" x="10" y="38" as="geometry" />
+        </mxCell>
+        <mxCell id="41" parent="5" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=10;whiteSpace=wrap;html=1;" value="记一笔" vertex="1">
+          <mxGeometry height="30" width="120" x="10" y="72" as="geometry" />
+        </mxCell>
+        <mxCell id="42" parent="5" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=10;whiteSpace=wrap;html=1;" value="采购清单" vertex="1">
+          <mxGeometry height="30" width="120" x="10" y="106" as="geometry" />
+        </mxCell>
+        <mxCell id="43" parent="5" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=10;whiteSpace=wrap;html=1;" value="近期规律提示" vertex="1">
+          <mxGeometry height="30" width="120" x="10" y="140" as="geometry" />
+        </mxCell>
+        <mxCell id="6" parent="1" style="rounded=0;fillColor=none;strokeColor=#999999;dashed=1;verticalAlign=top;fontStyle=1;fontSize=12;whiteSpace=wrap;html=1;" value="⑤ 记录与转出" vertex="1">
+          <mxGeometry height="210" width="140" x="660" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="50" parent="6" style="rounded=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=10;whiteSpace=wrap;html=1;" value="localStorage" vertex="1">
+          <mxGeometry height="30" width="120" x="10" y="38" as="geometry" />
+        </mxCell>
+        <mxCell id="51" parent="6" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=10;whiteSpace=wrap;html=1;" value="导出 JSON" vertex="1">
+          <mxGeometry height="30" width="120" x="10" y="72" as="geometry" />
+        </mxCell>
+        <mxCell id="52" parent="6" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=10;whiteSpace=wrap;html=1;" value="复制给家人" vertex="1">
+          <mxGeometry height="30" width="120" x="10" y="106" as="geometry" />
+        </mxCell>
+        <mxCell id="60" edge="1" parent="1" source="2" style="edgeStyle=orthogonalEdgeStyle;endArrow=classic;exitX=1;exitY=0.5;entryX=0;entryY=0.5;html=1;" target="3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="61" edge="1" parent="1" source="3" style="edgeStyle=orthogonalEdgeStyle;endArrow=classic;exitX=1;exitY=0.5;entryX=0;entryY=0.5;html=1;" target="4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="62" edge="1" parent="1" source="4" style="edgeStyle=orthogonalEdgeStyle;endArrow=classic;exitX=1;exitY=0.5;entryX=0;entryY=0.5;html=1;" target="5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="63" edge="1" parent="1" source="5" style="edgeStyle=orthogonalEdgeStyle;endArrow=classic;exitX=1;exitY=0.5;entryX=0;entryY=0.5;html=1;" target="6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="70" parent="1" style="text;fontSize=11;align=left;verticalAlign=middle;fontColor=#333333;whiteSpace=wrap;html=1;" value="流程：选食材 → 设条件 → 生成（生成 / 换一换 / AI 本地重排）→ 看卡片 → 记一笔或采购 → 本地留存" vertex="1">
+          <mxGeometry height="24" width="780" x="20" y="350" as="geometry" />
+        </mxCell>
+        <mxCell id="71" parent="1" style="text;fontSize=11;align=left;verticalAlign=middle;fontColor=#333333;whiteSpace=wrap;html=1;" value="数据流：记一笔 → pmp_meal_log_v1 → 导出 JSON；采购勾选 → pmp_shopping_checked_v1 → 复制只含未勾选项" vertex="1">
+          <mxGeometry height="24" width="780" x="20" y="382" as="geometry" />
+        </mxCell>
+        <mxCell id="72" parent="1" style="text;fontSize=11;align=left;verticalAlign=middle;fontColor=#333333;whiteSpace=wrap;html=1;" value="约束：忌口按输入原文扫描 AVOID（只提醒不删菜）；规律提示需同类样本 ≥3 且异常 ≥60%；日期不允许晚于今天" vertex="1">
+          <mxGeometry height="24" width="780" x="20" y="414" as="geometry" />
+        </mxCell>
+        <mxCell id="73" parent="1" style="text;fontSize=11;align=left;verticalAlign=middle;fontColor=#333333;whiteSpace=wrap;html=1;" value="可选模型：server.py 的 /api/plan 与 /api/chat 仍在，但 free 模式没有前端入口；AI 按钮完全本地，不发请求" vertex="1">
+          <mxGeometry height="24" width="780" x="20" y="446" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="ayrpbmxb-1re4" name="孕期·控件钩子">
+    <mxGraphModel dx="2186" dy="1101" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" parent="1" style="text;fontSize=14;fontStyle=1;align=left;verticalAlign=middle;whiteSpace=wrap;html=1;" value="控件与钩子对照（改交互时按这张表接事件）" vertex="1">
+          <mxGeometry height="28" width="760" x="20" y="24" as="geometry" />
+        </mxCell>
+        <mxCell id="3" parent="1" style="rounded=1;fillColor=#ffffff;strokeColor=#6c8ebf;align=left;verticalAlign=middle;fontSize=11;spacingLeft=8;whiteSpace=wrap;html=1;" value="&lt;b&gt;输入食材&lt;/b&gt;&lt;br&gt;data-food 快捷点选 · data-remove 已选移除 · #foodInput+Enter / #addBtn · #demoBtn 示例 · #clearBtn 清空" vertex="1">
+          <mxGeometry height="62" width="760" x="20" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="4" parent="1" style="rounded=1;fillColor=#ffffff;strokeColor=#6c8ebf;align=left;verticalAlign=middle;fontSize=11;spacingLeft=8;whiteSpace=wrap;html=1;" value="&lt;b&gt;筛选条件&lt;/b&gt;&lt;br&gt;data-stage 早/中/晚 · data-feel 恶心/烧心/胀气/便秘 · data-quick-toggle 单餐 ≤15 分钟" vertex="1">
+          <mxGeometry height="62" width="760" x="20" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="5" parent="1" style="rounded=1;fillColor=#ffffff;strokeColor=#82b366;align=left;verticalAlign=middle;fontSize=11;spacingLeft=8;whiteSpace=wrap;html=1;" value="&lt;b&gt;生成与重排&lt;/b&gt;&lt;br&gt;#genBtn 生成 · data-ai 本地重排 · data-shuffle 换一换 · #aiProvider / #aiPrefer 仅提示（不联网）" vertex="1">
+          <mxGeometry height="62" width="760" x="20" y="230" as="geometry" />
+        </mxCell>
+        <mxCell id="6" parent="1" style="rounded=1;fillColor=#ffffff;strokeColor=#6c8ebf;align=left;verticalAlign=middle;fontSize=11;spacingLeft=8;whiteSpace=wrap;html=1;" value="&lt;b&gt;结果与操作&lt;/b&gt;&lt;br&gt;data-log-dish + data-log-slot 记一笔 · data-shop-check 勾选 · data-copy-shop 复制 · data-clear-shop 清空" vertex="1">
+          <mxGeometry height="62" width="760" x="20" y="310" as="geometry" />
+        </mxCell>
+        <mxCell id="7" parent="1" style="rounded=1;fillColor=#ffffff;strokeColor=#6c8ebf;align=left;verticalAlign=middle;fontSize=11;spacingLeft=8;whiteSpace=wrap;html=1;" value="&lt;b&gt;记录弹层&lt;/b&gt;&lt;br&gt;data-ate 吃的情况 · data-sym 孕反多选 · #logDate 日期 · #logNote 备注 · #logSave 保存 · #logClose 关闭 · data-relog-* 补记 · data-del-log 删除 · data-export-log 导出" vertex="1">
+          <mxGeometry height="76" width="760" x="20" y="390" as="geometry" />
+        </mxCell>
+        <mxCell id="8" parent="1" style="rounded=1;fillColor=#ffffff;strokeColor=#9673a6;align=left;verticalAlign=middle;fontSize=11;spacingLeft=8;whiteSpace=wrap;html=1;" value="&lt;b&gt;本地存储&lt;/b&gt;&lt;br&gt;pmp_meal_log_v1 饮食记录 · pmp_shopping_checked_v1 采购勾选（都只在本机，不上传）" vertex="1">
+          <mxGeometry height="62" width="760" x="20" y="486" as="geometry" />
+        </mxCell>
+        <mxCell id="9" parent="1" style="text;fontSize=11;align=left;verticalAlign=middle;fontColor=#333333;whiteSpace=wrap;html=1;" value="后端可选：server.py 的 /api/health · /api/providers · /api/prompt · /api/chat · /api/plan；其中 /api/plan 走 free 模式校验，当前前端无调用点" vertex="1">
+          <mxGeometry height="24" width="760" x="20" y="562" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

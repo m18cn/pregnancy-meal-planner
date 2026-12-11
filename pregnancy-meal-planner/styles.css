@@ -12,8 +12,16 @@
   --text-2: #6f6f6f;
   --text-3: #9a9a9a;
   --accent: #ffdb00;
-  --radius: 8px;
-  --font: 'Inter', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', ui-sans-serif, sans-serif;
+  --radius: 14px;          /* 卡片层级圆角 */
+  --radius-sm: 8px;        /* 小控件 */
+  --shadow: 0 1px 2px rgba(17, 17, 17, .04), 0 6px 18px rgba(17, 17, 17, .06);
+  --shadow-lift: 0 2px 4px rgba(17, 17, 17, .06), 0 12px 28px rgba(17, 17, 17, .10);
+  --tap: 44px;             /* 最小触控目标 */
+  --focus: 3px solid #1a5cff;
+  /* 系统字体栈优先：不依赖外网，国内/离线首屏不阻塞 */
+  --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
+          'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC',
+          'Source Han Sans SC', system-ui, sans-serif;
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -23,10 +31,18 @@ html, body {
   color: var(--text);
   font-family: var(--font);
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 button { font-family: var(--font); cursor: pointer; }
 input { font-family: var(--font); }
+
+/* 键盘/辅助输入下的焦点环，鼠标点击不显示 */
+:focus { outline: none; }
+:focus-visible {
+  outline: var(--focus);
+  outline-offset: 2px;
+}
 
 /* ---------------- 顶栏 ---------------- */
 .topbar {
@@ -197,12 +213,13 @@ input { font-family: var(--font); }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 
 .chip {
-  padding: 5px 9px;
+  min-height: 34px;
+  padding: 7px 11px;
   font-size: 11.5px;
   color: var(--text);
   background: #fff;
   border: 1.5px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
   transition: background .16s;
 }
 
@@ -238,21 +255,27 @@ input { font-family: var(--font); }
 .tag {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 6px 4px 9px;
+  gap: 4px;
+  padding: 4px 4px 4px 10px;
   font-size: 11px;
   background: var(--line);
   color: #fff;
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
 }
 
+/* 移除食材的 × 必须够大好点，孕期拇指操作尤甚 */
 .tag button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap);
+  height: 32px;
+  margin: -4px 0;
   border: 0;
   background: transparent;
   color: var(--accent);
-  font-size: 13px;
+  font-size: 17px;
   line-height: 1;
-  padding: 0 2px;
 }
 
 .empty-tip { font-size: 11px; color: var(--text-3); line-height: 1.5; }
@@ -262,6 +285,7 @@ input { font-family: var(--font); }
 
 .primary {
   width: 100%;
+  min-height: var(--tap);
   padding: 13px 0;
   font-size: 14px;
   font-weight: 700;
@@ -269,12 +293,13 @@ input { font-family: var(--font); }
   color: var(--text);
   background: var(--accent);
   border: 2px solid var(--line);
-  border-radius: var(--radius);
-  transition: transform .14s;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow);
+  transition: transform .14s, box-shadow .14s;
 }
 
-.primary:hover { background: #ffe95c; }
-.primary:active { transform: translateY(1px); }
+.primary:hover { background: #ffe95c; box-shadow: var(--shadow-lift); }
+.primary:active { transform: translateY(1px); box-shadow: var(--shadow); }
 
 .ai-btn {
   width: 100%;
@@ -479,8 +504,12 @@ input { font-family: var(--font); }
   background: #fff;
   border: 2px solid var(--line);
   border-radius: var(--radius);
+  box-shadow: var(--shadow);
   overflow: hidden;
+  transition: box-shadow .18s;
 }
+
+.meal:hover { box-shadow: var(--shadow-lift); }
 
 .meal-head {
   display: flex;
@@ -539,13 +568,15 @@ input { font-family: var(--font); }
 
 .log-btn {
   margin-left: auto;
-  padding: 3px 8px;
-  font-size: 10px;
+  min-height: 36px;
+  min-width: 64px;
+  padding: 7px 12px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--text);
   background: #fff;
   border: 1.5px solid var(--line);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   transition: background .16s;
 }
 
@@ -636,6 +667,7 @@ input { font-family: var(--font); }
   border: 2px solid var(--line);
   border-radius: var(--radius);
   background: #fff;
+  box-shadow: var(--shadow);
 }
 
 .alert-head {
@@ -705,6 +737,7 @@ input { font-family: var(--font); }
   background: #fff;
   border: 2px solid var(--line);
   border-radius: var(--radius);
+  box-shadow: var(--shadow);
 }
 
 .log-head {
@@ -854,7 +887,11 @@ input { font-family: var(--font); }
 
 .modal .primary { margin-top: 14px; }
 
-/* ---------------- 响应式 ---------------- */
+/* ---------------- 响应式 ----------------
+ * 断点：1080 / 768 / 576
+ * 移动端把输入面板置顶：不改 DOM 顺序，用 flex 的 order 重排，
+ * 因此 #panel / #content 的 id 与 data-* 钩子全部保持不变。
+ */
 @media (max-width: 1080px) {
   .layout { grid-template-columns: 1fr; }
   .panel {
@@ -872,3 +909,305 @@ input { font-family: var(--font); }
   .topbar { height: auto; padding: 12px 18px; flex-wrap: wrap; }
   .stages { flex-wrap: wrap; }
 }
+
+/* 768px：布局转 flex，输入面板置顶，内容在下 */
+@media (max-width: 768px) {
+  .layout {
+    display: flex;
+    flex-direction: column;
+  }
+  .panel {
+    order: -1;              /* 输入面板置顶 */
+    border-bottom: 2px solid var(--line);
+    padding: 16px 16px 18px;
+    gap: 12px;
+  }
+  .content {
+    order: 1;
+    padding: 16px 16px 32px;
+  }
+  .quick { max-height: 44vh; }
+  .stage { min-height: var(--tap); }
+  .log-btn { min-height: var(--tap); }
+  .log-del,
+  .log-again { min-width: var(--tap); min-height: var(--tap); }
+  .fb-export { width: 100%; }
+  .modal-card { width: calc(100vw - 32px); }
+}
+
+/* 576px：手机单手持握 */
+@media (max-width: 576px) {
+  .topbar {
+    padding: 10px 14px;
+    gap: 10px;
+  }
+  .brand { font-size: 14px; }
+  .stages { gap: 6px; width: 100%; }
+  .stage { flex: 1 1 auto; padding: 8px 10px; }
+
+  .panel, .content { padding: 14px 14px 28px; }
+  .panel-head h1 { font-size: 20px; }
+  .panel-sub { font-size: 11.5px; line-height: 1.55; }
+
+  .input-row { grid-template-columns: 1fr auto; }
+  .input-row input { font-size: 16px; }   /* ≥16px 防止 iOS 聚焦时自动放大 */
+  .input-row button { min-width: var(--tap); }
+
+  .chip { min-height: var(--tap); }       /* 手机上一律 44 高 */
+  .feel { flex: 1 1 auto; }
+  .feelings { gap: 8px; }
+
+  .meal-head { flex-wrap: wrap; padding: 10px 12px; }
+  .meal-kcal, .meal-time { font-size: 10.5px; }
+  .summary { padding: 14px 12px; }
+  .sum-kcal b { font-size: 26px; }
+
+  .log-item { flex-wrap: wrap; }
+  .log-note { width: 100%; }
+  .alerts { gap: 10px; }
+  .alert { padding: 12px 13px; }
+}
+
+/* 减弱动效：系统开启「减少动态效果」时去掉过渡与悬浮位移 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .primary:active { transform: none; }
+  .meal:hover { box-shadow: var(--shadow); }
+  .primary:hover { box-shadow: var(--shadow); }
+}
+
+/* 打印：去掉投影与底色，只留文字 */
+@media print {
+  .topbar, .panel-actions, .quick, .log-btn, .log-del, .log-again, .fb-export { display: none !important; }
+  .meal, .alert, .log { box-shadow: none; }
+}
+
+/* ---------------- 今天不舒服：快捷选择 ---------------- */
+.feelings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.feel-label { font-size: 11px; color: var(--text-2); margin-right: 2px; }
+
+.feel {
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  min-height: var(--tap);
+  min-width: var(--tap);
+  padding: 0 14px;
+  background: #fff;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.feel:hover { background: #fffbe0; }
+.feel.on { background: var(--line); color: #fff; }
+
+/* ---------------- 记录小结与导出 ---------------- */
+.log-feedback {
+  padding: 12px 0 10px;
+  border-bottom: 2px solid var(--line);
+}
+
+.fb-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.fb-row b { font-size: 11.5px; margin-right: 2px; }
+
+.fb-chip {
+  font-size: 11px;
+  padding: 2px 8px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+}
+
+.fb-chip.bad { background: var(--line); color: #fff; }
+.fb-chip.good { background: #fffbdc; }
+
+.fb-export {
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  min-height: var(--tap);
+  padding: 5px 16px;
+  background: #fff;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.fb-export:hover { background: var(--accent); }
+
+.log-feedback p { font-size: 11.5px; color: var(--text-2); }
+
+/* ---------------- 记录日期（支持补记） ---------------- */
+.modal-date {
+  font: inherit;
+  font-size: 12.5px;
+  min-height: var(--tap);
+  padding: 6px 10px;
+  background: #fff;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-sm);
+  width: 100%;
+  max-width: 200px;
+}
+
+/* ---------------- 今天不想做饭：开关 ---------------- */
+.quick-toggle-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.quick-toggle {
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  min-height: var(--tap);
+  padding: 0 14px;
+  background: #fff;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.quick-toggle:hover { background: #fffbe0; }
+.quick-toggle.on { background: var(--accent); }
+
+.quick-hint { font-size: 11px; color: var(--text-2); }
+
+/* 快速模式下超时的菜品标记 */
+.dish-over {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  background: #fffbdc;
+  border: 1.5px dashed var(--line);
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.dish-block.is-over { border-top-color: var(--line); }
+
+/* ---------------- 采购清单 ---------------- */
+.shopping {
+  margin-top: 18px;
+  background: #fff;
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 14px 16px 16px;
+}
+
+.shop-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+  border-bottom: 1px dashed rgba(17, 17, 17, .22);
+}
+
+.shop-head b { font-size: 13px; }
+.shop-head span { font-size: 10.5px; color: var(--text-2); }
+
+.shop-list {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.shop-item label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--tap);
+  padding: 0 12px;
+  font-size: 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+  background: #fff;
+}
+
+.shop-item.checked label { background: var(--bg-soft); color: var(--text-3); text-decoration: line-through; }
+.shop-item input { width: 16px; height: 16px; accent-color: var(--line); }
+
+.shop-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.shop-btn {
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  min-height: var(--tap);
+  padding: 0 16px;
+  background: var(--accent);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.shop-btn:hover { background: #ffe95c; }
+.shop-btn.ghost { background: #fff; }
+.shop-btn.ghost:hover { background: #fffbe0; }
+
+.shop-empty { font-size: 11.5px; color: var(--text-2); }
+
+/* ---------------- 近期记录规律提示 ---------------- */
+.trait-note {
+  padding: 10px 16px 2px;
+  border-bottom: 1px dashed rgba(17, 17, 17, .18);
+}
+
+.trait-empty { font-size: 11.5px; color: var(--text-2); margin-bottom: 8px; }
+
+.trait-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 6px;
+}
+
+.trait-list li {
+  font-size: 11.5px;
+  line-height: 1.5;
+  padding-left: 12px;
+  position: relative;
+}
+
+.trait-list li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 7px;
+  width: 5px;
+  height: 5px;
+  background: var(--accent);
+  border-radius: 50%;
+}
+
+.trait-hint { font-size: 10.5px; color: var(--text-3); margin-bottom: 8px; }

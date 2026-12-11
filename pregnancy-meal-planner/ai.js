@@ -1,6 +1,8 @@
 /* ============================================================
- * AI 搭配：默认“自由生成 + 校验”，失败自动退回库内选菜
- * 前端仍会二次校验结构、重复和热量，任何不合规回退本地引擎
+ * 搭配层：默认走本地规则引擎（零网络）。
+ * 下面的 requestPlan / dayFromAI / freeDish 是「库外真实菜品」链路，
+ * 目前没有前端入口，保留待用；启用时必须让服务端 _validate_free 校验通过，
+ * 并在界面标注热量为模型估算、仅供参考。
  * ============================================================ */
 
 const AI_ENDPOINT = (typeof window !== 'undefined' && window.AI_ENDPOINT) || 'http://127.0.0.1:8000';
@@ -165,7 +167,10 @@ function dayFromAI(plan) {
   };
 }
 
-/** 请求本机代理；失败时抛出可读错误 */
+/**
+ * 请求本机代理；失败时抛出可读错误。
+ * 当前无调用方：这是 free 模式（库外真实菜品）的入口，尚未提供前端按钮。
+ */
 async function requestPlan(payload) {
   const resp = await fetch(AI_ENDPOINT.replace(/\/$/, '') + '/api/plan', {
     method: 'POST',
@@ -181,13 +186,18 @@ async function requestPlan(payload) {
   return data;
 }
 
-/** 请求本机代理，生成 AI 搭配；opts.shuffle=true 表示「换一换」 */
-async function generateAI(opts) {
+/**
+ * 「AI 搭配」按钮 = 纯本地规则引擎重排，不再请求任何接口。
+ * 模型通道只保留给「库外真实菜品」（free 模式，暂无前端入口），
+ * 因此这里没有 /api/plan 请求，也就没有网络失败回退分支。
+ * opts.shuffle=true 时语义与「换一换」一致。
+ */
+function generateAI(opts) {
   const btn = document.getElementById('aiBtn');
   if (!btn) return;
 
   if (!state.pantry.size) {
-    state.inputNote = '先选几样家里有的菜，再让 AI 搭配';
+    state.inputNote = '先选几样家里有的菜，再生成搭配';
     render();
     return;
   }
@@ -195,103 +205,35 @@ async function generateAI(opts) {
   const isShuffle = !!(opts && opts.shuffle);
   state.aiRound = (state.aiRound || 0) + 1;
 
-  // 上一次用过的菜名：换组合时全部避开，首次生成时至少避开上一次的早餐
-  const prevNames = [];
-  (state.day ? state.day.meals : []).forEach(m => m.dishes.forEach(d => prevNames.push(d.name)));
+  const preferInput = document.getElementById('aiPrefer');
+  const prefer = preferInput ? String(preferInput.value || '').trim() : '';
+  const before = typeof daySignature === 'function' ? daySignature(state.day) : '';
 
-  const prevBreakfast = state.day && state.day.meals[0]
-    ? state.day.meals[0].dishes.map(d => d.name)
-    : [];
+  // 「再换一套」：种子 +1，其余约束（食材/忌口/感受/快速模式/阶段）保持不变
+  state.seed += 1;
+  state.day = buildDayEngine(state.seed, pantryBuckets(), STAGES[state.stage]);
+  state.generated = true;
+  state.lastMode = 'local';
 
-  // 换组合时只避开早餐和荤菜，蔬菜允许重复（否则模型容易凑不出新菜）
-  const avoidNames = [];
-  if (isShuffle && state.day) {
-    state.day.meals.forEach(m => m.dishes.forEach(d => {
-      if (m.key === 'breakfast' || d.category === '优质蛋白') avoidNames.push(d.name);
-    }));
-  } else {
-    avoidNames.push.apply(avoidNames, prevBreakfast);
-  }
+  const same = before && state.day && typeof daySignature === 'function'
+    && daySignature(state.day) === before;
 
-  const oldText = btn.textContent;
-  btn.disabled = true;
-  btn.textContent = isShuffle ? 'AI 换组合中…' : 'AI 搭配中…';
-  state.inputNote = '正在请求模型（第 ' + state.aiRound + ' 次，自由组合 + 校验）…';
-  el.note.textContent = state.inputNote;
-
-  try {
-    const providerSel = document.getElementById('aiProvider');
-    const preferInput = document.getElementById('aiPrefer');
-    const basePayload = {
-      pantry: Array.from(state.pantry),
-      stage: state.stage,
-      target: STAGES[state.stage].kcal,
-      provider: providerSel ? providerSel.value : 'default',
-      variation: state.aiRound,
-      avoid_names: avoidNames,
-      prefer: preferInput ? preferInput.value.trim() : '',
-      ingredients: FOODS.reduce((arr, f) => arr.concat([f.n], f.alias || []), []),
-      lib: DISH_LIB.map(d => ({
-        name: d.name, slots: d.slots, category: d.category,
-        core: d.core, kcal: d.kcal, avoid: d.avoid
-      }))
-    };
-
-    // 只从真实菜谱库里搭配：人工整理 + 采集到的真实菜谱
-    const data = await requestPlan(Object.assign({ mode: 'lib' }, basePayload));
-
-    state.day = dayFromAI(data.plan);
-    state.generated = true;
-    state.lastMode = 'ai';
-    state.inputNote = 'AI 第 ' + state.aiRound + ' 套已生成（真实菜谱库 · 模型：' + (data.model || '未知') + '）';
-    render();
-  } catch (err) {
-    // 任何失败都保留本地方案，不让页面空掉
-    if (!state.day) {
-      state.day = buildDayEngine(state.seed, pantryBuckets(), STAGES[state.stage]);
-      state.generated = true;
-      state.lastMode = 'local';
-    }
-    state.inputNote = 'AI 不可用，已用本地规则搭配：' + err.message;
-    render();
-  } finally {
-    btn.disabled = false;
-    btn.textContent = oldText;
-  }
+  let note = '第 ' + state.aiRound + ' 套已按本地规则重排';
+  if (same) note = '食材种类有限，换不出新组合；再加 1–2 样菜会更丰富';
+  if (prefer) note += '；额外要求需要模型通道，本轮未生效';
+  state.inputNote = (isShuffle ? '换一换：' : '') + note;
+  render();
 }
 
-/** 检测本地代理和当前通道是否就绪，把结果显示在按钮上方 */
-async function checkAIStatus() {
+/**
+ * 本地规则引擎没有网络依赖；模型只在生成「库外真实菜品」时才需要，
+ * 而那条链路（free 模式）目前没有前端入口，所以这里不再探测代理。
+ */
+function checkAIStatus() {
   const box = document.getElementById('aiStatus');
-  const sel = document.getElementById('aiProvider');
   if (!box) return;
-
-  const key = sel ? sel.value : 'default';
-  box.className = 'ai-status';
-  box.textContent = '检测代理中…';
-
-  try {
-    const resp = await fetch(AI_ENDPOINT.replace(/\/$/, '') + '/api/providers');
-    if (!resp.ok) throw new Error('HTTP ' + resp.status);
-    const data = await resp.json();
-    const p = (data.providers || []).filter(x => x.key === key)[0];
-
-    if (!p) {
-      box.className = 'ai-status warn';
-      box.textContent = '代理在线，但没有「' + key + '」通道';
-      return;
-    }
-    if (!p.configured) {
-      box.className = 'ai-status warn';
-      box.textContent = key === 'chatanywhere' ? '未配置 ChatAnywhere key（检查 .env 后重启）' : '默认通道未配置 key';
-      return;
-    }
-    box.className = 'ai-status ok';
-    box.textContent = '代理已连接 · ' + p.model + ' 就绪';
-  } catch (err) {
-    box.className = 'ai-status bad';
-    box.textContent = '代理未连接，请先运行 python server.py';
-  }
+  box.className = 'ai-status ok';
+  box.textContent = '本地规则引擎 · 离线运行（无需代理）';
 }
 
 document.addEventListener('click', e => {

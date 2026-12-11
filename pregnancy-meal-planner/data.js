@@ -24,136 +24,12 @@ const STAGES = {
 };
 
 /* ------------------------------------------------------------
+/* ------------------------------------------------------------
  * 食材库
- * role: staple 主食 / protein 蛋白 / dairy 乳品 / veg 蔬菜 / fruit 水果 / snack 加餐
- * tags: egg 蛋 / meat 肉 / fish 鱼虾 / tofu 豆制品 / liver 肝脏
- *       green 绿叶菜 / tomato 番茄 / soup 可煮汤 / milk 奶 / yogurt 酸奶 / soy 豆浆
- * p: 一份的份量文案  kcal: 该份热量  t: 备餐分钟
+ * 唯一事实源：src/data/foods.json（scripts/gen-foods.mjs 生成
+ * src/data/foods.runtime.js，本文件不再定义 FOODS）。
+ * 字段：role 分桶 / tags 行为标签 / p 份量文案 / kcal 该份热量 / t 备餐分钟
  * ------------------------------------------------------------ */
-const FOODS = [
-  /* ---------- 主食 ---------- */
-  { n: '米饭', p: '1 碗 150g', kcal: 200, t: 20, role: 'staple' },
-  { n: '杂粮饭', p: '1 碗 150g', kcal: 210, t: 25, role: 'staple' },
-  { n: '面条', p: '60g 干', kcal: 210, t: 8, role: 'staple' },
-  { n: '荞麦面', p: '60g 干', kcal: 200, t: 8, role: 'staple' },
-  { n: '馒头', p: '1 个', kcal: 220, t: 5, role: 'staple' },
-  { n: '小米', p: '50g', kcal: 175, t: 20, role: 'staple', tags: ['porridge'] },
-  { n: '燕麦', p: '40g', kcal: 150, t: 3, role: 'staple', tags: ['porridge'] },
-  { n: '杂粮', p: '50g', kcal: 180, t: 25, role: 'staple', tags: ['porridge'] },
-  { n: '红薯', p: '150g', kcal: 130, t: 15, role: 'staple' },
-  { n: '玉米', p: '1 根', kcal: 110, t: 12, role: 'staple' },
-  { n: '山药', p: '150g', kcal: 85, t: 15, role: 'staple' },
-  { n: '全麦面包', p: '2 片', kcal: 160, t: 2, role: 'staple' },
-  { n: '土豆', p: '150g', kcal: 115, t: 15, role: 'staple' },
-  { n: '大米', p: '1 碗 150g', kcal: 200, t: 20, role: 'staple', alias: ['米'] },
-  { n: '面粉', p: '60g', kcal: 210, t: 10, role: 'staple', alias: ['白面'] },
-  { n: '糙米饭', p: '1 碗 150g', kcal: 210, t: 25, role: 'staple' },
-  { n: '紫米饭', p: '1 碗 150g', kcal: 200, t: 25, role: 'staple' },
-  { n: '藜麦饭', p: '1 碗 150g', kcal: 190, t: 20, role: 'staple' },
-  { n: '米粉', p: '60g 干', kcal: 200, t: 6, role: 'staple', tags: ['noodle'] },
-  { n: '河粉', p: '150g', kcal: 190, t: 6, role: 'staple', tags: ['noodle'], alias: ['粿条'] },
-  { n: '意面', p: '60g 干', kcal: 210, t: 10, role: 'staple', tags: ['noodle'], alias: ['意大利面'] },
-  { n: '年糕', p: '150g', kcal: 230, t: 10, role: 'staple' },
-  { n: '吐司', p: '2 片', kcal: 150, t: 2, role: 'staple', tags: ['bread'], alias: ['面包片', '切片面包'] },
-  { n: '贝果', p: '1 个', kcal: 240, t: 2, role: 'staple', tags: ['bread'] },
-  { n: '肉包', p: '1 个', kcal: 200, t: 3, role: 'staple', tags: ['bun'], alias: ['包子'] },
-  { n: '菜包', p: '1 个', kcal: 180, t: 3, role: 'staple', tags: ['bun'] },
-  { n: '饺子', p: '10 个', kcal: 300, t: 12, role: 'staple', tags: ['dumpling'], alias: ['水饺', '煎饺'] },
-  { n: '馄饨', p: '10 个', kcal: 220, t: 8, role: 'staple', tags: ['dumpling'], alias: ['云吞', '抄手'] },
-  { n: '紫薯', p: '150g', kcal: 130, t: 15, role: 'staple' },
-  { n: '芋头', p: '150g', kcal: 110, t: 15, role: 'staple' },
-
-  /* ---------- 蛋白 ---------- */
-  { n: '鸡蛋', p: '1 个', kcal: 78, t: 8, role: 'protein', tags: ['egg'], alias: ['蛋'] },
-  { n: '豆腐', p: '150g', kcal: 120, t: 8, role: 'protein', tags: ['tofu'], alias: ['北豆腐', '老豆腐'] },
-  { n: '鸡胸肉', p: '100g', kcal: 133, t: 15, role: 'protein', tags: ['meat', 'chicken'], alias: ['鸡胸'] },
-  { n: '鸡腿', p: '1 只', kcal: 180, t: 30, role: 'protein', tags: ['meat', 'chicken'], alias: ['鸡腿肉'] },
-  { n: '鸡肉', p: '100g', kcal: 165, t: 20, role: 'protein', tags: ['meat', 'chicken'], alias: ['鸡'] },
-  { n: '牛肉', p: '80g', kcal: 170, t: 15, role: 'protein', tags: ['meat', 'beef'], alias: ['牛腩', '牛里脊'] },
-  { n: '猪瘦肉', p: '80g', kcal: 150, t: 15, role: 'protein', tags: ['meat'], alias: ['猪肉', '里脊'] },
-  { n: '虾仁', p: '100g', kcal: 90, t: 8, role: 'protein', tags: ['fish', 'shrimp'], alias: ['虾'] },
-  { n: '鲈鱼', p: '120g', kcal: 130, t: 12, role: 'protein', tags: ['fish'], alias: ['鱼'] },
-  { n: '鳕鱼', p: '120g', kcal: 100, t: 12, role: 'protein', tags: ['fish'], alias: ['银鳕鱼'] },
-  { n: '三文鱼', p: '90g', kcal: 180, t: 12, role: 'protein', tags: ['fish'], alias: ['鲑鱼'] },
-  { n: '鲳鱼', p: '120g', kcal: 150, t: 12, role: 'protein', tags: ['fish'] },
-  { n: '排骨', p: '100g', kcal: 250, t: 40, role: 'protein', tags: ['meat', 'pork'] },
-  { n: '猪肝', p: '50g', kcal: 65, t: 10, role: 'protein', tags: ['meat', 'liver'], limit: '每周不超过 1 次' },
-  { n: '鸡翅', p: '2 个', kcal: 220, t: 20, role: 'protein', tags: ['meat', 'chicken'], alias: ['鸡中翅'] },
-  { n: '鸭腿', p: '1 只', kcal: 190, t: 35, role: 'protein', tags: ['meat'], alias: ['鸭肉'] },
-  { n: '羊肉', p: '80g', kcal: 170, t: 20, role: 'protein', tags: ['meat'], alias: ['羊腿肉'] },
-  { n: '蛤蜊', p: '150g', kcal: 80, t: 10, role: 'protein', tags: ['fish', 'shell'], alias: ['花蛤', '蚬子'] },
-  { n: '鱿鱼', p: '100g', kcal: 85, t: 10, role: 'protein', tags: ['fish', 'shell'] },
-  { n: '带鱼', p: '120g', kcal: 150, t: 15, role: 'protein', tags: ['fish'] },
-  { n: '黄鱼', p: '120g', kcal: 120, t: 15, role: 'protein', tags: ['fish'], alias: ['黄花鱼'] },
-  { n: '龙利鱼', p: '120g', kcal: 90, t: 10, role: 'protein', tags: ['fish'], alias: ['巴沙鱼'] },
-  { n: '豆干', p: '100g', kcal: 140, t: 5, role: 'protein', tags: ['tofu'], alias: ['香干', '豆腐干'] },
-  { n: '腐竹', p: '50g 干', kcal: 230, t: 15, role: 'protein', tags: ['tofu'], alias: ['豆筋'] },
-  { n: '毛豆', p: '100g', kcal: 130, t: 10, role: 'protein', tags: ['tofu', 'bean'] },
-
-  /* ---------- 乳品 ---------- */
-  { n: '牛奶', p: '250ml', kcal: 160, t: 2, role: 'dairy', tags: ['milk'], alias: ['纯牛奶', '鲜奶'] },
-  { n: '无糖酸奶', p: '150g', kcal: 100, t: 0, role: 'dairy', tags: ['yogurt'], alias: ['酸奶'] },
-  { n: '豆浆', p: '250ml', kcal: 90, t: 5, role: 'dairy', tags: ['soy'] },
-  { n: '奶酪', p: '1 片', kcal: 70, t: 0, role: 'dairy', tags: ['milk'], alias: ['芝士'] },
-
-  /* ---------- 蔬菜 ---------- */
-  { n: '菠菜', p: '150g', kcal: 35, t: 5, role: 'veg', tags: ['green'], alias: ['菠菜叶'] },
-  { n: '油麦菜', p: '150g', kcal: 25, t: 5, role: 'veg', tags: ['green'] },
-  { n: '西兰花', p: '150g', kcal: 50, t: 8, role: 'veg', tags: ['green'], alias: ['花菜', '西蓝花'] },
-  { n: '生菜', p: '100g', kcal: 15, t: 3, role: 'veg', tags: ['green'] },
-  { n: '芹菜', p: '150g', kcal: 25, t: 6, role: 'veg', tags: ['green'] },
-  { n: '青菜', p: '150g', kcal: 25, t: 5, role: 'veg', tags: ['green'], alias: ['小青菜', '小白菜'] },
-  { n: '番茄', p: '1 个', kcal: 25, t: 3, role: 'veg', tags: ['tomato'], alias: ['西红柿'] },
-  { n: '黄瓜', p: '100g', kcal: 15, t: 3, role: 'veg', tags: ['cucumber'] },
-  { n: '胡萝卜', p: '100g', kcal: 40, t: 6, role: 'veg' },
-  { n: '南瓜', p: '200g', kcal: 50, t: 15, role: 'veg' },
-  { n: '冬瓜', p: '200g', kcal: 25, t: 10, role: 'veg', tags: ['soup'] },
-  { n: '菌菇', p: '100g', kcal: 30, t: 5, role: 'veg', tags: ['soup'], alias: ['香菇', '蘑菇', '金针菇'] },
-  { n: '彩椒', p: '100g', kcal: 30, t: 5, role: 'veg', alias: ['青椒', '甜椒', '柿子椒'] },
-  { n: '海带', p: '50g', kcal: 20, t: 5, role: 'veg', tags: ['soup'] },
-  { n: '紫菜', p: '5g', kcal: 10, t: 1, role: 'veg', tags: ['soup'] },
-  { n: '茄子', p: '150g', kcal: 35, t: 8, role: 'veg', tags: ['stir', 'braise'], alias: ['长茄'] },
-  { n: '豆角', p: '150g', kcal: 45, t: 10, role: 'veg', tags: ['stir'], alias: ['四季豆', '豇豆'], note: '必须彻底炒熟' },
-  { n: '莲藕', p: '150g', kcal: 90, t: 10, role: 'veg', tags: ['stir', 'soup'], alias: ['藕'] },
-  { n: '白萝卜', p: '150g', kcal: 30, t: 10, role: 'veg', tags: ['soup', 'braise'] },
-  { n: '娃娃菜', p: '150g', kcal: 20, t: 5, role: 'veg', tags: ['green', 'stir'] },
-  { n: '包菜', p: '150g', kcal: 35, t: 6, role: 'veg', tags: ['green'], alias: ['卷心菜', '圆白菜'] },
-  { n: '洋葱', p: '100g', kcal: 40, t: 5, role: 'veg', tags: ['stir'], alias: ['圆葱'] },
-  { n: '蒜苔', p: '100g', kcal: 40, t: 6, role: 'veg', tags: ['stir'], alias: ['蒜薹'] },
-  { n: '豆芽', p: '100g', kcal: 20, t: 5, role: 'veg', tags: ['stir'], note: '必须炒熟' },
-  { n: '木耳', p: '50g 泡发', kcal: 15, t: 5, role: 'veg', tags: ['stir'] },
-  { n: '杏鲍菇', p: '100g', kcal: 35, t: 6, role: 'veg', tags: ['soup', 'stir'], alias: ['鸡腿菇'] },
-  { n: '西葫芦', p: '150g', kcal: 30, t: 6, role: 'veg', tags: ['stir'], alias: ['角瓜'] },
-  { n: '丝瓜', p: '150g', kcal: 30, t: 7, role: 'veg', tags: ['soup'] },
-  { n: '莴笋', p: '150g', kcal: 25, t: 6, role: 'veg', tags: ['stir'], alias: ['青笋'] },
-  { n: '芦笋', p: '100g', kcal: 30, t: 5, role: 'veg', tags: ['green', 'stir'] },
-  { n: '豌豆', p: '80g', kcal: 70, t: 8, role: 'veg', tags: ['stir'], alias: ['青豆'] },
-  { n: '菜花', p: '150g', kcal: 40, t: 8, role: 'veg', tags: ['stir'] },
-  { n: '苦瓜', p: '100g', kcal: 20, t: 6, role: 'veg', tags: ['stir'], limit: '性寒，孕早期和胃寒时少量' },
-
-  /* ---------- 水果 ---------- */
-  { n: '苹果', p: '1 个', kcal: 90, t: 0, role: 'fruit' },
-  { n: '香蕉', p: '1 根', kcal: 90, t: 0, role: 'fruit' },
-  { n: '蓝莓', p: '80g', kcal: 45, t: 0, role: 'fruit' },
-  { n: '橙子', p: '1 个', kcal: 60, t: 0, role: 'fruit', alias: ['橙'] },
-  { n: '柚子', p: '200g', kcal: 80, t: 0, role: 'fruit' },
-  { n: '草莓', p: '100g', kcal: 32, t: 0, role: 'fruit' },
-  { n: '猕猴桃', p: '1 个', kcal: 45, t: 0, role: 'fruit', alias: ['奇异果'] },
-  { n: '葡萄', p: '100g', kcal: 70, t: 0, role: 'fruit', alias: ['提子'] },
-  { n: '梨', p: '1 个', kcal: 90, t: 0, role: 'fruit', alias: ['雪梨', '香梨'] },
-  { n: '桃', p: '1 个', kcal: 60, t: 0, role: 'fruit', alias: ['水蜜桃'] },
-  { n: '火龙果', p: '150g', kcal: 80, t: 0, role: 'fruit' },
-  { n: '樱桃', p: '100g', kcal: 60, t: 0, role: 'fruit', alias: ['车厘子'] },
-  { n: '西梅', p: '3 个', kcal: 60, t: 0, role: 'fruit', note: '通便，别一次吃太多' },
-  { n: '芒果', p: '100g', kcal: 60, t: 0, role: 'fruit', limit: '易过敏，第一次少量' },
-  { n: '西瓜', p: '200g', kcal: 60, t: 0, role: 'fruit', limit: '糖高，血糖偏高时少量' },
-
-  /* ---------- 加餐 ---------- */
-  { n: '核桃', p: '2 个', kcal: 120, t: 0, role: 'snack', alias: ['坚果', '杏仁', '腰果'] },
-  { n: '苏打饼干', p: '3 片', kcal: 90, t: 0, role: 'snack', alias: ['饼干'] },
-  { n: '全麦饼干', p: '3 片', kcal: 100, t: 0, role: 'snack', alias: ['粗粮饼干'] },
-  { n: '海苔', p: '2 片', kcal: 20, t: 0, role: 'snack', note: '选低盐款' }
-];
 
 /* ------------------------------------------------------------
  * 结构化菜谱库（50 道）
@@ -443,43 +319,6 @@ const LOG_ATES = ['吃了', '吃一半', '没吃'];
 const LOG_SYMPTOMS = ['没有不适', '恶心', '呕吐', '胀气', '烧心', '便秘', '腹泻'];
 
 /* ------------------------------------------------------------
- * 自由生成模式补充食材：扩大模型可用的真实食材范围
- * ------------------------------------------------------------ */
-const EXTRA_FOODS = [
-  { n: '五花肉', p: '80g', kcal: 300, t: 25, role: 'protein', tags: ['meat'] },
-  { n: '牛腩', p: '100g', kcal: 170, t: 60, role: 'protein', tags: ['meat'] },
-  { n: '鸭肉', p: '100g', kcal: 190, t: 35, role: 'protein', tags: ['meat'] },
-  { n: '鲅鱼', p: '100g', kcal: 120, t: 15, role: 'protein', tags: ['fish'] },
-  { n: '扇贝', p: '6 个', kcal: 80, t: 10, role: 'protein', tags: ['fish', 'shell'] },
-  { n: '蛏子', p: '150g', kcal: 60, t: 10, role: 'protein', tags: ['fish', 'shell'] },
-  { n: '千张', p: '50g', kcal: 130, t: 10, role: 'protein', tags: ['tofu'] },
-  { n: '豆皮', p: '50g', kcal: 120, t: 10, role: 'protein', tags: ['tofu'] },
-  { n: '花生米', p: '20g', kcal: 115, t: 10, role: 'snack', tags: ['nut'] },
-  { n: '银耳', p: '30g', kcal: 20, t: 30, role: 'veg', tags: ['soup'] },
-  { n: '秋葵', p: '100g', kcal: 35, t: 8, role: 'veg', tags: ['green'] },
-  { n: '紫甘蓝', p: '100g', kcal: 25, t: 8, role: 'veg', tags: ['green'] },
-  { n: '荷兰豆', p: '100g', kcal: 30, t: 8, role: 'veg', tags: ['green'] },
-  { n: '蒜苗', p: '50g', kcal: 20, t: 8, role: 'veg', tags: ['stir'] },
-  { n: '韭黄', p: '50g', kcal: 20, t: 8, role: 'veg', tags: ['stir'] },
-  { n: '香菜', p: '10g', kcal: 3, t: 2, role: 'condiment', tags: ['condiment'] },
-  { n: '大葱', p: '20g', kcal: 8, t: 2, role: 'condiment', tags: ['condiment'] },
-  { n: '小葱', p: '10g', kcal: 3, t: 2, role: 'condiment', tags: ['condiment'] },
-  { n: '生姜', p: '5g', kcal: 2, t: 2, role: 'condiment', tags: ['condiment'] },
-  { n: '大蒜', p: '5g', kcal: 6, t: 2, role: 'condiment', tags: ['condiment'] },
-  { n: '食用油', p: '10g', kcal: 90, t: 1, role: 'condiment', tags: ['condiment'] },
-  /* 采集菜谱常用的主料补充 */
-  { n: '虾', p: '100g', kcal: 90, t: 8, role: 'protein', tags: ['fish', 'shell'], alias: ['红虾', '基围虾', '大虾', '河虾', '对虾', '白虾'] },
-  { n: '螃蟹', p: '100g', kcal: 95, t: 15, role: 'protein', tags: ['fish', 'shell'], alias: ['蟹', '梭子蟹', '大闸蟹', '肉蟹', '河蟹'] },
-  { n: '鲤鱼', p: '100g', kcal: 110, t: 20, role: 'protein', tags: ['fish'] },
-  { n: '草鱼', p: '100g', kcal: 110, t: 20, role: 'protein', tags: ['fish'], alias: ['鲩鱼'] },
-  { n: '鲫鱼', p: '100g', kcal: 105, t: 20, role: 'protein', tags: ['fish'] },
-  { n: '鳝鱼', p: '100g', kcal: 90, t: 15, role: 'protein', tags: ['fish'], alias: ['黄鳝'] },
-  { n: '小龙虾', p: '150g', kcal: 95, t: 20, role: 'protein', tags: ['fish', 'shell'], alias: ['龙虾'] },
-  { n: '生蚝', p: '100g', kcal: 60, t: 10, role: 'protein', tags: ['fish', 'shell'], alias: ['牡蛎'] },
-  { n: '里脊', p: '100g', kcal: 155, t: 15, role: 'protein', tags: ['meat'], alias: ['里脊肉', '猪里脊'] }
-];
-
-for (let i = 0; i < EXTRA_FOODS.length; i++) FOODS.push(EXTRA_FOODS[i]);
 
 /* ------------------------------------------------------------
  * 忌口库：用户输入命中任一关键词即提醒

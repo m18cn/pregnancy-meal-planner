@@ -12,8 +12,110 @@ const state = {
   day: null,          // 当前生成的一天菜单
   generated: false,
   inputNote: '',      // 输入框提示
-  rawText: ''         // 用户输入过的原文，用于忌口扫描
+  rawText: '',        // 用户输入过的原文，用于忌口扫描
+  feelings: new Set(),// 今天的身体状态：恶心 / 烧心 / 胀气 / 便秘
+  quickMode: false    // 「今天不想做饭」：单餐只选耗时 <= 15 分钟的菜
 };
+
+/* ---------------- 菜品特征与耗时 ---------------- */
+
+/**
+ * 做法标签：只表达「怎么做」。
+ * 长词在前，保证「清蒸」不被「蒸」抢先、「红烧」不被「烧」抢先。
+ */
+const COOK_TAGS = [
+  ['红烧', '红烧'], ['清蒸', '清蒸'], ['清炒', '清炒'], ['蒜蓉', '蒜蓉'],
+  ['蚝油', '蚝油'], ['凉拌', '凉拌'], ['爆炒', '爆炒'], ['干煸', '干煸'],
+  ['炖', '炖煮'], ['焖', '焖'], ['烤', '烤'], ['炸', '炸'], ['煎', '煎'],
+  ['蒸', '蒸'], ['炒', '炒'], ['煮', '煮'], ['拌', '凉拌'], ['烧', '红烧'], ['卤', '卤']
+];
+
+/** 形态标签：只表达「成品是什么形态」，与主食词（面/饭/饼）分开统计 */
+const FORM_TAGS = [
+  ['汤', '带汤'], ['羹', '羹粥'], ['粥', '羹粥'], ['糊', '羹粥']
+];
+
+/**
+ * 步骤里的形态线索：菜名没写“汤/羹/粥”，但做法明确是汤面、汤饭一类时，
+ * 仍然归为「带汤」。只认这些明确动作，避免把普通炒菜误判成汤。
+ */
+const FORM_STEP_HINTS = ['加水煮开', '煮成汤', '汤汁', '高汤', '水煮开', '煮开'];
+
+/**
+ * 从菜名 + steps 提取确定性标签。
+ * 规则：菜名优先；菜名无命中才用 steps 兜底，且只取「步骤顺序里第一个命中的主动作」，
+ * 不全扫拼接，避免「先焯水后红烧」被误判成焯。
+ * 长词优先：命中「清蒸」后不再把「蒸」当独立标签（同一条规则只记一个做法）。
+ * 预处理词（焯/洗/切/腌）不参与判定。flavor 是运行时字段，这里不读。
+ */
+function dishTraits(d) {
+  const name = String((d && d.name) || '');
+  const steps = (d && d.steps) || [];
+  const cooks = [];
+  const forms = [];
+
+  // 1) 菜名优先：长词先匹配，被更长词覆盖的短词不再计入
+  const matched = [];
+  for (const [word, tag] of COOK_TAGS) {
+    let at = name.indexOf(word);
+    while (at > -1) {
+      matched.push({ word, tag, at, len: word.length });
+      at = name.indexOf(word, at + 1);
+    }
+  }
+  // 短词的整段区间若落在某个更长词内，视为重复，丢弃
+  const coveredBy = (m) => matched.some((o) => o !== m && o.len > m.len
+    && o.at <= m.at && o.at + o.len >= m.at + m.len);
+  const kept = matched.filter((m) => !coveredBy(m));
+  // 长词优先排序，保证「清蒸」稳定排在「蒸」之前
+  kept.sort((a, b) => b.len - a.len || a.at - b.at);
+  kept.forEach((m) => {
+    if (cooks.indexOf(m.tag) === -1) cooks.push(m.tag);
+  });
+  for (const [word, tag] of FORM_TAGS) {
+    if (name.indexOf(word) > -1 && forms.indexOf(tag) === -1) forms.push(tag);
+  }
+
+  // 2) 菜名没给出做法时，用 steps 里的第一个主动作
+  if (!cooks.length) {
+    const mapped = steps
+      .map((s) => COOK_TAGS.find(([word]) => String(s).indexOf(word) > -1))
+      .filter(Boolean);
+    if (mapped.length) cooks.push(mapped[0][1]);
+  }
+  // 形态也可能只在 steps 里出现（如「加水煮开」而菜名没写“汤”）
+  if (!forms.length) {
+    const mapped = steps
+      .map((s) => FORM_TAGS.find(([word]) => String(s).indexOf(word) > -1))
+      .filter(Boolean);
+    if (mapped.length) forms.push(mapped[0][1]);
+    else if (steps.some((s) => FORM_STEP_HINTS.some((h) => String(s).indexOf(h) > -1))) {
+      forms.push('带汤');
+    }
+  }
+
+  return { cooks, forms };
+}
+
+/**
+ * 单菜备餐耗时：core 食材 FOODS.t 的最大值（不求和——切菜可并行，煮炖不能）。
+ * 缺失 t、或食材不在 FOODS 里时按 0 计，并把 missing 记下来供文案标注。
+ */
+function dishMinutes(d) {
+  let best = 0;
+  let missing = 0;
+  const core = (d && d.core) || [];
+  core.forEach((n) => {
+    const f = foodByName(n);
+    if (!f) { missing += 1; return; }
+    const t = typeof f.t === 'number' ? f.t : 0;
+    if (t > best) best = t;
+  });
+  return { minutes: best, missing, incomplete: missing > 0 };
+}
+
+/** 快速模式阈值：单菜耗时阈值 */
+const QUICK_LIMIT = 15;
 
 /* ---------------- 基础工具 ---------------- */
 
@@ -107,6 +209,23 @@ function findFood(token) {
 
 /* ---------------- 食材篮子 ---------------- */
 
+/**
+ * 「今天不舒服」状态下不宜做的菜：油多、太腻、刺激。
+ * 数据取自菜品自身的 flavor / oil 字段，不新增任何食材或菜谱。
+ */
+const FEELING_AVOID = {
+  '恶心': { label: '恶心', test: d => (d.oil || 0) >= 50 || d.flavor === '咖喱' },
+  '烧心': { label: '烧心', test: d => d.flavor === '微辣' || d.flavor === '酸甜' || d.flavor === '咖喱' },
+  '胀气': { label: '胀气', test: d => d.flavor === '咖喱' },
+  '便秘': { label: '便秘', test: d => false }
+};
+
+/** 当前感受是否可以排除某道菜；无感受时不排除任何菜 */
+function feelingBlocks() {
+  const keys = state.feelings ? Array.from(state.feelings) : [];
+  return keys.map(k => FEELING_AVOID[k]).filter(Boolean);
+}
+
 /** 把已选食材按角色分桶 */
 function pantryBuckets() {
   const buckets = { staple: [], protein: [], dairy: [], veg: [], fruit: [], snack: [] };
@@ -130,417 +249,6 @@ function generate() {
   state.lastMode = 'local';
   render();
 }
-
-/**
- * 组合一天的三餐 + 加餐
- * @param {number} seed 组合种子，决定在同类食材里挑哪一个
- * @param {object} p 分桶后的食材
- * @param {object} stage 阶段配置
- */
-function buildDay(seed, p, stage) {
-  const missing = new Set();
-  const needBuy = new Set();
-
-  /** 从某分类取一项；为空则用默认食材并标记需补买 */
-  function take(list, i, fallback, missKey) {
-    if (list.length) return { food: cyc(list, i), need: false };
-    missing.add(missKey);
-    const fb = foodByName(fallback);
-    needBuy.add(fb.n);
-    return { food: fb, need: true };
-  }
-
-  const soups = p.veg.filter(f => has(f, 'soup'));
-
-  /* ---------- 早餐：主食 + 蛋白 + 一份菜或奶 ---------- */
-  const bDishes = breakfastDishes(p, seed, missing, needBuy);
-
-  /* ---------- 午餐 ---------- */
-  const lStaple = take(p.staple, seed + 1, '米饭', '主食');
-  const lProt = pickProtein(p, 'lunch', seed, missing, needBuy);
-  const lMain = pickRecipeDish(lProt, seed, []);
-
-  const lDishes = [
-    lMain,
-    { name: lStaple.food.n, items: [lStaple], oil: 0, flavor: '主食', how: stapleHow(lStaple.food) }
-  ];
-  const lVeg = takeVegDish(p, seed, lMain.need);
-  if (lVeg) lDishes.push(lVeg);
-
-  /* ---------- 晚餐 ---------- */
-  const dRatio = stage.key === 'mid' ? 0.85 : 0.75;
-  const dLabel = stage.key === 'mid' ? '大半碗' : '半碗';
-  const dSt = take(p.staple, seed + 2, '米饭', '主食');
-  const dStapleFood = scaled(dSt.food, dRatio, dLabel);
-  const dProt = pickProtein(p, 'dinner', seed + 1, missing, needBuy);
-  const dMain = pickRecipeDish(dProt, seed + 1, [lMain.name]);
-
-  const dDishes = [dMain, {
-    name: `${dStapleFood.n}（${dLabel}）`,
-    items: [{ food: dStapleFood, need: dSt.need }],
-    oil: 0,
-    flavor: '主食',
-    how: '主食只装' + dLabel + '，把胃口留给菜和蛋白。'
-  }];
-  const usedVeg = (lMain.need || []).concat(dMain.need || []).concat(lVeg ? lVeg.need : []);
-  const dVeg = takeVegDish(p, seed + 1, usedVeg);
-  if (dVeg) dDishes.push(dVeg);
-  const soup = soups.length ? soupDish(cyc(soups, seed), seed) : null;
-  if (soup) dDishes.push(soup);
-
-  /* ---------- 加餐 ---------- */
-  const snackDishes = [];
-  const fruit = cyc(p.fruit, seed);
-  if (fruit) {
-    snackDishes.push({
-      name: fruit.n, items: [{ food: fruit, need: false }], oil: 0, flavor: '水果',
-      how: '两餐之间吃，别和正餐一起塞。'
-    });
-  }
-  const extra = p.dairy.length ? cyc(p.dairy, seed + 2) : cyc(p.snack, seed);
-  if (extra) {
-    snackDishes.push({
-      name: extra.n, items: [{ food: extra, need: false }], oil: 0,
-      flavor: p.dairy.length ? '乳品' : '加餐',
-      how: p.dairy.length ? '酸奶常温放 5 分钟再吃。' : '原味坚果，一次一小把。'
-    });
-  }
-  if (!snackDishes.length) {
-    missing.add('水果 / 加餐');
-    const fb = foodByName('苹果');
-    needBuy.add(fb.n);
-    snackDishes.push({ name: fb.n, items: [{ food: fb, need: true }], oil: 0, flavor: '水果', how: '两餐之间吃一个。' });
-  }
-
-  /* ---------- 汇总 ---------- */
-  const meals = [
-    mkMeal('breakfast', '早餐', 'BREAKFAST', bDishes, '主食 1 份 · 蛋白 1 份 · 奶 1 杯'),
-    mkMeal('lunch', '午餐', 'LUNCH', lDishes, '主食 1 碗 · 蛋白 1 掌心 · 蔬菜 2 拳'),
-    mkMeal('dinner', '晚餐', 'DINNER', dDishes, '主食 ' + dLabel + ' · 蛋白 1 掌心 · 蔬菜 2 拳'),
-    mkMeal('snack', '加餐', 'SNACK', snackDishes, '水果 1 份 · 奶类 1 份')
-  ];
-
-  return {
-    meals,
-    total: meals.reduce((s, m) => s + m.kcal, 0),
-    missing: Array.from(missing),
-    needBuy: Array.from(needBuy)
-  };
-}
-
-/**
- * 早餐：按家里有的东西组合，保证「主食 + 蛋白 + 一份菜或奶」
- * 依次尝试 汤面 / 三明治 / 饺子 / 粥 / 炒饭 / 蒸根茎 / 包子，兜底小米粥
- * @returns {Array} 早餐菜品数组
- */
-function breakfastDishes(p, seed, missing, needBuy) {
-  const eggs = p.protein.filter(f => has(f, 'egg'));
-  const dairy = p.dairy;
-  const breads = p.staple.filter(f => has(f, 'bread'));
-  const dumplings = p.staple.filter(f => has(f, 'dumpling'));
-  const buns = p.staple.filter(f => has(f, 'bun') || f.n === '馒头');
-  const noodles = p.staple.filter(f => has(f, 'noodle') || f.n === '面条' || f.n === '荞麦面');
-  const porridges = p.staple.filter(f => has(f, 'porridge'));
-  const roots = p.staple.filter(f => ['红薯', '紫薯', '玉米', '山药', '芋头', '土豆'].indexOf(f.n) > -1);
-  const rice = p.staple.filter(f => ['米饭', '大米', '糙米饭', '紫米饭', '藜麦饭'].indexOf(f.n) > -1);
-  const tomatoes = p.veg.filter(f => has(f, 'tomato'));
-  const greens = p.veg.filter(f => has(f, 'green'));
-
-  const dishes = [];
-  let hasProtein = false;
-
-  /** 加一个蛋：煎蛋 / 卤蛋 / 水煮蛋轮换 */
-  function addEgg(d) {
-    if (!eggs.length) return;
-    const egg = cyc(eggs, d);
-    const st = cyc([
-      { name: '煎蛋', oil: 40, how: '少油小火煎到全熟，边缘微焦。' },
-      { name: '卤蛋', oil: 0, how: '提前卤好，吃前加热，全熟。' },
-      { name: '水煮蛋', oil: 0, how: '冷水下锅，水开后煮 8 分钟，全熟再吃。' }
-    ], d);
-    dishes.push({ name: st.name, flavor: '咸香', oil: st.oil, items: [{ food: egg, need: false }], how: st.how });
-    hasProtein = true;
-  }
-
-  // 1) 番茄鸡蛋面
-  if (noodles.length && eggs.length && tomatoes.length) {
-    const nd = cyc(noodles, seed), egg = cyc(eggs, seed), tm = cyc(tomatoes, seed);
-    dishes.push({
-      name: `番茄鸡蛋${nd.n}`, flavor: '酸甜', oil: 30,
-      items: [{ food: nd, need: false }, { food: egg, need: false }, { food: tm, need: false }],
-      how: '番茄炒出汁加水煮开，下面煮熟，淋蛋液，少盐。' + noteSuffix([{ food: nd }])
-    });
-    hasProtein = true;
-  }
-  // 2) 煎蛋三明治
-  else if (breads.length && eggs.length) {
-    const br = cyc(breads, seed), egg = cyc(eggs, seed), salad = cyc(greens, seed);
-    const items = [{ food: br, need: false }, { food: egg, need: false }];
-    if (salad) items.push({ food: salad, need: false });
-    dishes.push({
-      name: '煎蛋三明治', flavor: '咸香', oil: 30, items,
-      how: '面包烤脆，煎一个全熟蛋，夹上生菜，酱少抹。'
-    });
-    hasProtein = true;
-  }
-  // 3) 饺子 / 馄饨
-  else if (dumplings.length) {
-    const dm = cyc(dumplings, seed);
-    const isWonton = dm.n === '馄饨';
-    dishes.push({
-      name: isWonton ? '小馄饨' : `煎${dm.n}`, flavor: '咸香',
-      oil: isWonton ? 10 : 40,
-      items: [{ food: dm, need: false }],
-      how: isWonton ? '水开下锅，浮起后再煮 2 分钟，汤里少盐。' : '平底锅少油，煎到底部金黄，加少量水焖 3 分钟，确保馅熟透。'
-    });
-    hasProtein = true;
-    if (eggs.length) addEgg(seed + 1);
-  }
-  // 4) 粥 + 蛋 + 凉拌小菜
-  else if (porridges.length) {
-    const pg = cyc(porridges, seed);
-    dishes.push({
-      name: `${pg.n}粥`, flavor: '原味', oil: 5,
-      items: [{ food: pg, need: false }],
-      how: `${pg.n}洗净加水煮 20 分钟，煮到软烂。`
-    });
-    addEgg(seed);
-    if (greens.length) {
-      const g = cyc(greens, seed);
-      dishes.push({
-        name: `凉拌${g.n}`, flavor: '爽口', oil: 15,
-        items: [{ food: g, need: false }],
-        how: `${g.n}焯熟过凉开水，加蒜末和醋拌匀，现拌现吃。` + noteSuffix([{ food: g }])
-      });
-    }
-  }
-  // 5) 蛋炒饭
-  else if (rice.length && eggs.length) {
-    const rc = cyc(rice, seed), egg = cyc(eggs, seed);
-    dishes.push({
-      name: '蛋炒饭', flavor: '咸香', oil: 60,
-      items: [{ food: rc, need: false }, { food: egg, need: false }],
-      how: '隔夜饭打散，鸡蛋炒散后下饭翻炒，少盐，可以撒点葱花。'
-    });
-    hasProtein = true;
-  }
-  // 6) 蒸根茎 + 蛋
-  else if (roots.length) {
-    const rt = cyc(roots, seed);
-    dishes.push({
-      name: `蒸${rt.n}`, flavor: '原味', oil: 0,
-      items: [{ food: rt, need: false }],
-      how: '上锅蒸 15 分钟，蒸透再吃。'
-    });
-    addEgg(seed + 1);
-  }
-  // 7) 包子 / 馒头 + 蛋
-  else if (buns.length) {
-    const bn = cyc(buns, seed);
-    dishes.push({
-      name: bn.n === '馒头' ? '蒸馒头' : `蒸${bn.n}`, flavor: '原味', oil: 0,
-      items: [{ food: bn, need: false }],
-      how: '上锅蒸 8 分钟，热透再吃。'
-    });
-    if (bn.n === '肉包') hasProtein = true;
-    addEgg(seed);
-  }
-  // 8) 兜底：小米粥
-  else {
-    missing.add('主食');
-    const fb = foodByName('小米');
-    needBuy.add(fb.n);
-    dishes.push({
-      name: '小米粥', flavor: '原味', oil: 5,
-      items: [{ food: fb, need: true }],
-      how: '小米洗净加水煮 20 分钟。'
-    });
-    addEgg(seed);
-  }
-
-  // 蛋白兜底：没蛋就用奶，奶也没有就标「需补买鸡蛋」
-  if (!hasProtein) {
-    if (dairy.length) {
-      const dy = cyc(dairy, seed);
-      dishes.push({ name: dairyLabel(dy), flavor: '乳品', oil: 0, items: [{ food: dy, need: false }], how: '温热到 40℃ 左右，配主食一起喝。' });
-    } else {
-      missing.add('蛋白');
-      const fb = foodByName('鸡蛋');
-      needBuy.add(fb.n);
-      dishes.push({ name: '水煮蛋', flavor: '原味', oil: 0, items: [{ food: fb, need: true }], how: '冷水下锅，水开后煮 8 分钟，全熟再吃。' });
-    }
-  }
-
-  // 每天保证一份奶补钙；早餐已有乳品就不重复
-  const hasDairy = dishes.some(d => d.items.some(it => it.food.role === 'dairy'));
-  if (!hasDairy && dairy.length) {
-    const dy = cyc(dairy, seed + 1);
-    dishes.push({ name: dairyLabel(dy), flavor: '乳品', oil: 0, items: [{ food: dy, need: false }], how: '温热后再喝，别空腹喝凉的。' });
-  }
-
-  return dishes;
-}
-
-/** 选择蛋白来源：午餐偏肉，晚餐偏鱼和豆制品 */
-function pickProtein(p, meal, d, missing, needBuy) {
-  const eggs = p.protein.filter(f => has(f, 'egg'));
-  const meats = p.protein.filter(f => has(f, 'meat') && !has(f, 'liver'));
-  const fishes = p.protein.filter(f => has(f, 'fish'));
-  const tofus = p.protein.filter(f => has(f, 'tofu'));
-  const livers = p.protein.filter(f => has(f, 'liver'));
-
-  let pool;
-  if (meal === 'lunch') {
-    pool = meats.length ? meats : (fishes.length ? fishes : (eggs.length ? eggs : (tofus.length ? tofus : livers)));
-  } else {
-    pool = fishes.length ? fishes : (tofus.length ? tofus : (eggs.length ? eggs : meats));
-  }
-  if (pool && pool.length) return { food: cyc(pool, d), need: false };
-
-  missing.add('蛋白');
-  const fb = foodByName('鸡蛋');
-  if (needBuy) needBuy.add(fb.n);
-  return { food: fb, need: true };
-}
-
-/**
- * 从真实菜谱库里选一道主菜
- * 只选「need 里的食材家里都有」的菜，且尽量避开今天已经用过的菜名
- * @param {object} prot 蛋白食材项
- * @param {number} d 轮换种子
- * @param {string[]} used 今天已用过的菜名
- * @returns {object} 菜品对象
- */
-function pickRecipeDish(prot, d, used) {
-  const f = prot.food;
-  const book = PROTEIN_BOOK[f.n] || [];
-  const ok = r => r.need.every(nm => state.pantry.has(nm));
-
-  let pool = book.filter(r => ok(r) && used.indexOf(r.n) === -1);
-  if (!pool.length) pool = book.filter(ok);
-  if (!pool.length) return genericDish(prot);
-
-  const r = cyc(pool, d);
-  const items = [{ food: f, need: prot.need }].concat(
-    r.need.map(nm => ({ food: foodByName(nm), need: false })).filter(it => it.food)
-  );
-  return {
-    name: r.n,
-    items: items,
-    oil: r.oil,
-    flavor: r.flavor,
-    how: r.how + noteSuffix(items),
-    need: r.need.slice()
-  };
-}
-
-/** 菜谱库没覆盖时的兜底：按食材真实类别分支，绝不把虾仁当鱼 */
-function genericDish(prot) {
-  const f = prot.food;
-  if (has(f, 'egg')) {
-    return { name: '蒸蛋羹', items: [prot], oil: 15, flavor: '清淡', how: '蛋液加 1.5 倍温水打匀过筛，中小火蒸 10 分钟。', need: [] };
-  }
-  if (f.n === '虾仁') {
-    return { name: '清炒虾仁', items: [prot], oil: 50, flavor: '咸鲜', how: '虾仁擦干，热锅少油快速翻炒到变色，少盐出锅。', need: [] };
-  }
-  if (has(f, 'shell')) {
-    return { name: `姜葱炒${f.n}`, items: [prot], oil: 50, flavor: '咸鲜', how: `${f.n}洗净，热锅下姜葱爆香，倒入翻炒到全部开口或卷曲。`, need: [] };
-  }
-  if (has(f, 'fish')) {
-    return { name: `清蒸${f.n}`, items: [prot], oil: 15, flavor: '清鲜', how: `${f.n}处理干净，鱼身铺姜丝，水开后蒸 8 分钟，淋少量生抽。`, need: [] };
-  }
-  if (has(f, 'tofu')) {
-    return { name: '家常豆腐', items: [prot], oil: 70, flavor: '家常', how: '豆腐切块煎至微黄，加少量生抽和水焖 5 分钟。', need: [] };
-  }
-  return { name: `香煎${f.n}`, items: [prot], oil: 50, flavor: '焦香', how: `${f.n}擦干水汽，少油中小火煎到两面金黄。`, need: [] };
-}
-
-/**
- * 从家里剩下的蔬菜里配一道时蔬
- * 绿叶菜走蒜蓉 / 蚝油 / 清炒；其他蔬菜走专属做法或「清炒X」
- */
-function takeVegDish(p, d, used) {
-  const skip = used || [];
-  const base = p.veg.filter(f => !has(f, 'tomato') && ['冬瓜', '海带', '紫菜'].indexOf(f.n) === -1);
-  let pool = base.filter(f => skip.indexOf(f.n) === -1);
-  // 家里只有一种菜时，宁可晚餐重复也不要没菜
-  if (!pool.length) pool = base;
-  if (!pool.length) return null;
-  const greens = pool.filter(f => has(f, 'green'));
-  return vegDish({ food: greens.length ? cyc(greens, d) : cyc(pool, d), need: false }, d);
-}
-
-/** 生成一道时蔬（菜名均为真实家常菜） */
-function vegDish(taken, d) {
-  const f = taken.food;
-  if (has(f, 'green')) {
-    const st = cyc(VEG_STYLES, d);
-    return {
-      name: st.name(f.n), items: [taken], oil: st.oil,
-      flavor: st.label === '清炒' ? '家常' : st.label,
-      how: st.how(f.n) + noteSuffix([taken]), need: [f.n]
-    };
-  }
-  const sp = VEG_SPECIAL[f.n];
-  if (sp) {
-    return { name: sp.n, items: [taken], oil: sp.oil, flavor: sp.flavor, how: sp.how + noteSuffix([taken]), need: [f.n] };
-  }
-  return {
-    name: `清炒${f.n}`, items: [taken], oil: 55, flavor: '家常',
-    how: '大火快炒 2 分钟，少油少盐，别炒太久。' + noteSuffix([taken]), need: [f.n]
-  };
-}
-
-/**
- * 汤品：只从真实汤谱里选，配料家里有才做
- * @param {object} soupFood 汤底蔬菜
- * @param {number} d 轮换种子
- * @returns {object|null} 没有可用汤谱时返回 null，宁可不喝汤也不拼假菜
- */
-function soupDish(soupFood, d) {
-  const book = SOUP_BOOK[soupFood.n] || [];
-  const pool = book.filter(r => r.need.every(nm => state.pantry.has(nm)));
-  if (!pool.length) return null;
-
-  const r = cyc(pool, d);
-  const items = [{ food: soupFood, need: false }].concat(
-    r.need.map(nm => ({ food: foodByName(nm), need: false })).filter(it => it.food)
-  );
-  return { name: r.n, items: items, oil: r.oil, flavor: '鲜香', how: r.how, need: r.need.slice() };
-}
-
-/** 组装一餐：算总热量和最长耗时 */
-function mkMeal(key, title, en, dishes, ratio) {
-  const list = dishes.filter(Boolean);
-  let kcal = 0;
-  let time = 0;
-  list.forEach(dish => {
-    dish.items.forEach(it => { kcal += it.food.kcal; });
-    kcal += dish.oil || 0;
-    const t = Math.max.apply(null, dish.items.map(it => it.food.t || 0));
-    if (t > time) time = t;
-  });
-  return { key, title, en, dishes: list, kcal, time: time + 5, ratio };
-}
-
-/** 主食的做法文案 */
-function stapleHow(food) {
-  if (has(food, 'porridge')) return `${food.n}洗净，加水煮 20 分钟，煮到软烂。`;
-  if (food.n === '面条' || food.n === '荞麦面' || has(food, 'noodle')) return '水开下面煮 3–5 分钟，配少量青菜。';
-  if (food.n === '馒头' || food.n === '全麦面包' || has(food, 'bread') || has(food, 'bun')) return '蒸热或烤一下，配蛋和菜一起吃。';
-  if (food.n === '红薯' || food.n === '玉米' || food.n === '山药' || food.n === '紫薯' || food.n === '芋头') return '上锅蒸 15 分钟，蒸透再吃。';
-  if (has(food, 'dumpling')) return '水开下锅煮到浮起，再煮 2 分钟，确保馅熟透。';
-  return '提前煮好分装，吃前复热 2 分钟。';
-}
-
-/** 乳品的叫法 */
-function dairyLabel(food) {
-  if (has(food, 'milk')) return '温牛奶';
-  if (has(food, 'yogurt')) return '无糖酸奶';
-  if (has(food, 'soy')) return '热豆浆';
-  return food.n;
-}
-
 /* ---------------- 忌口检测 ---------------- */
 
 /**
@@ -562,6 +270,38 @@ const LOG_KEY = 'pmp_meal_log_v1';
 let mealLog = loadLog();
 let logTarget = null;                                  // 正在记录的菜 {slot, dish}
 let logDraft = { ate: '吃了', sym: [], note: '' };     // 弹层里的临时选择
+let logDate = '';                                      // 要记到哪一天，空表示今天
+
+/**
+ * 菜品反馈库：把「记一笔」的记录汇总成按菜名的结论，供推荐时降权。
+ * 只读 mealLog，不改动记录本身。
+ * @returns {{good: Set<string>, bad: Set<string>, stats: Array}}
+ *   good 吃得下（没吐、没反胃）的菜；bad 吃不下或有反应的菜
+ */
+function dishFeedback() {
+  const by = {};
+  mealLog.forEach(it => {
+    const s = by[it.dish] || (by[it.dish] = { dish: it.dish, n: 0, ok: 0, bad: 0 });
+    s.n += 1;
+    if (it.ate !== '没吃' && it.sym.length === 0) s.ok += 1;
+    else s.bad += 1;
+  });
+  const stats = Object.keys(by).map(k => by[k]).sort((a, b) => b.bad - a.bad || b.n - a.n);
+  const good = new Set();
+  const bad = new Set();
+  stats.forEach(s => {
+    if (s.bad > s.ok) bad.add(s.dish);
+    else if (s.ok > s.bad) good.add(s.dish);
+  });
+  return { good, bad, stats };
+}
+
+/** 单条记录里的菜名做转义，避免备注/菜名里的尖括号被当成标签 */
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+  ));
+}
 
 /** 从浏览器本地读取记录；环境不支持时返回空数组 */
 function loadLog() {
@@ -601,13 +341,15 @@ function fmtDate(str) {
   return Number(parts[1]) + '月' + Number(parts[2]) + '日 ' + w;
 }
 
-/** 打开记录弹层 */
-function openLogModal(slot, dish) {
+/** 打开记录弹层；date 用于补记（如昨晚忘了记），留空表示今天 */
+function openLogModal(slot, dish, date) {
   logTarget = { slot: slot, dish: dish };
+  logDate = date || todayStr();
   logDraft = { ate: '吃了', sym: [], note: '' };
   el.logTitle.textContent = dish;
-  el.logSub.textContent = slot + ' · ' + fmtDate(todayStr());
+  el.logSub.textContent = slot + ' · ' + fmtDate(logDate);
   el.logNote.value = '';
+  if (el.logDate) el.logDate.value = logDate;
   renderDraft();
   el.logModal.hidden = false;
 }
@@ -631,12 +373,13 @@ function renderDraft() {
   }).join('');
 }
 
-/** 保存一条记录 */
+/** 保存一条记录（日期取弹层里选的，缺省今天，用于补记） */
 function saveLogEntry() {
   if (!logTarget) return;
+  const chosen = (el.logDate && el.logDate.value) || logDate || todayStr();
   mealLog.push({
     id: Date.now() + '_' + Math.random().toString(36).slice(2, 7),
-    date: todayStr(),
+    date: chosen > todayStr() ? todayStr() : chosen,   // 不允许记到未来
     slot: logTarget.slot,
     dish: logTarget.dish,
     ate: logDraft.ate,
@@ -655,17 +398,52 @@ function deleteLog(id) {
   renderLog();
 }
 
-/** 单条记录的 HTML */
+/** 单条记录的 HTML（字段全部转义：备注与菜名都可能含用户输入的尖括号） */
 function logItemHTML(it) {
   const ateCls = it.ate === '没吃' ? 'bad' : (it.ate === '吃一半' ? 'mid' : 'ok');
   return `<div class="log-item">
-    <span class="log-slot">${it.slot}</span>
-    <span class="log-dish">${it.dish}</span>
-    <span class="log-tag ${ateCls}">${it.ate}</span>
-    ${it.sym.map(s => `<span class="log-tag bad">${s}</span>`).join('')}
-    ${it.note ? `<span class="log-note">${it.note}</span>` : ''}
-    <button class="log-del" data-del-log="${it.id}" aria-label="删除这条记录">×</button>
+    <span class="log-slot">${esc(it.slot)}</span>
+    <span class="log-dish">${esc(it.dish)}</span>
+    <span class="log-tag ${ateCls}">${esc(it.ate)}</span>
+    ${(it.sym || []).map(s => `<span class="log-tag bad">${esc(s)}</span>`).join('')}
+    ${it.note ? `<span class="log-note">${esc(it.note)}</span>` : ''}
+    <button class="log-again" data-relog-dish="${esc(it.dish)}" data-relog-slot="${esc(it.slot)}" data-relog-date="${esc(it.date)}" aria-label="按这一天的日期再记一笔">补记</button>
+    <button class="log-del" data-del-log="${esc(it.id)}" aria-label="删除这条记录">×</button>
   </div>`;
+}
+
+/**
+ * 「吃得下 / 吃不下」小结：兑现「几天后就能看出哪些菜你真的吃得下」这句承诺。
+ * 记录少于 2 条时不显示，避免单条记录就下结论。
+ */
+function feedbackHTML() {
+  if (mealLog.length < 2) return '';
+  const { good, bad } = dishFeedback();
+  const chips = (list, cls) => list.map(n => `<span class="fb-chip ${cls}">${esc(n)}</span>`).join('');
+  // 导出入口在所有分支都要出现：记录还不成结论时，用户同样需要备份
+  const exportBtn = `<button class="fb-export" data-export-log>导出记录（JSON）</button>`;
+  if (!good.size && !bad.size) {
+    return `<div class="log-feedback"><p>已记录 ${mealLog.length} 条，继续记几天就能看出偏好。</p>${exportBtn}</div>`;
+  }
+  return `<div class="log-feedback">
+    ${bad.size ? `<div class="fb-row"><b>这些先别做</b>${chips(Array.from(bad), 'bad')}</div>` : ''}
+    ${good.size ? `<div class="fb-row"><b>吃得下的</b>${chips(Array.from(good), 'good')}</div>` : ''}
+    ${exportBtn}
+  </div>`;
+}
+
+/** 导出记录为 JSON 文件：数据只在本机，丢了没法找回 */
+function exportLog() {
+  const data = JSON.stringify({ version: 1, exported_at: new Date().toISOString(), items: mealLog }, null, 2);
+  const blob = new Blob([data], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'meal-log-' + todayStr() + '.json';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
 /** 按日期倒序渲染记录清单 */
@@ -678,7 +456,7 @@ function renderLog() {
   const groups = {};
   mealLog.forEach(it => { (groups[it.date] = groups[it.date] || []).push(it); });
   const dates = Object.keys(groups).sort().reverse();
-  el.logBody.innerHTML = dates.map(date => {
+  el.logBody.innerHTML = feedbackHTML() + dates.map(date => {
     const items = groups[date].slice().reverse();
     const ateNum = items.filter(i => i.ate !== '没吃').length;
     const badNum = items.filter(i => i.sym.length > 0).length;
@@ -742,16 +520,208 @@ const el = {
   segAte: document.getElementById('segAte'),
   segSym: document.getElementById('segSym'),
   logNote: document.getElementById('logNote'),
-  logSave: document.getElementById('logSave')
+  logSave: document.getElementById('logSave'),
+  logDate: document.getElementById('logDate'),
+  feelings: document.getElementById('feelings'),
+  quickToggle: document.getElementById('quickToggle'),
+  shoppingBox: document.getElementById('shoppingBox'),
+  traitNote: document.getElementById('traitNote')
 };
+
+/* ---------------- 采购清单 ---------------- */
+
+const SHOP_KEY = 'pmp_shopping_checked_v1';
+
+/** 读取已勾选的食材（按食材名）；旧数据缺失或损坏时返回空对象 */
+function loadShoppingChecked() {
+  try {
+    if (typeof localStorage === 'undefined') return {};
+    const raw = localStorage.getItem(SHOP_KEY);
+    const obj = raw ? JSON.parse(raw) : {};
+    return obj && typeof obj === 'object' && !Array.isArray(obj) ? obj : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+let shoppingChecked = loadShoppingChecked();
+
+/** 写回已勾选状态 */
+function saveShoppingChecked() {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    localStorage.setItem(SHOP_KEY, JSON.stringify(shoppingChecked));
+  } catch (e) {
+    /* 存储被禁用时只在本次有效 */
+  }
+}
+
+/**
+ * 采购清单：直接来自 day.needBuy（只有食材名，不猜分类和用量），按名去重。
+ * 勾选状态按食材名持久化到 localStorage，跨菜单保留——用户可能还没买完。
+ */
+function renderShopping() {
+  // 直接按 id 取，保证写到当前 DOM 节点（el 是加载时快照）
+  const box = document.getElementById('shoppingBox');
+  if (!box) return;
+  const day = state.day;
+  if (!day || !state.generated) {
+    box.hidden = true;
+    box.innerHTML = '';
+    return;
+  }
+  const names = Array.from(new Set(day.needBuy || []));
+  if (!names.length) {
+    box.hidden = false;
+    box.innerHTML = `<div class="shop-head"><b>要补买</b><span>0 样</span></div>
+      <p class="shop-empty">这顿菜单的食材都齐了，不用买。</p>`;
+    return;
+  }
+  const left = names.filter(n => !shoppingChecked[n]).length;
+  box.hidden = false;
+  box.innerHTML = `<div class="shop-head">
+      <b>要补买</b><span>${left} / ${names.length} 样未勾</span>
+    </div>
+    <ul class="shop-list">${names.map(n => {
+      const on = shoppingChecked[n] ? ' checked' : '';
+      return `<li class="shop-item${on}">
+        <label><input type="checkbox" data-shop-check="${esc(n)}"${on ? ' checked' : ''}>${esc(n)}</label>
+      </li>`;
+    }).join('')}</ul>
+    <div class="shop-actions">
+      <button type="button" class="shop-btn" data-copy-shop>复制给家人</button>
+      <button type="button" class="shop-btn ghost" data-clear-shop>清空已勾</button>
+    </div>`;
+}
+
+/** 生成给家人的纯文本：只含未勾选项，不带多余符号 */
+function shoppingText() {
+  const day = state.day;
+  const names = Array.from(new Set((day && day.needBuy) || []))
+    .filter(n => !shoppingChecked[n]);
+  if (!names.length) return '';
+  const head = '帮忙买这几样菜：';
+  return head + '\n' + names.join('\n');
+}
+
+/** 复制：优先 Clipboard API，不支持时退回 textarea 选中 */
+async function copyShopping() {
+  const text = shoppingText();
+  if (!text) {
+    state.inputNote = '都勾上了，没有要买的东西';
+    renderShopping();
+    el.note.textContent = state.inputNote;
+    return;
+  }
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    const n = text.split('\n').length - 1;
+    state.inputNote = `已复制 ${n} 样食材`;
+  } catch (e) {
+    state.inputNote = '复制失败，请手动长按选择清单';
+  }
+  el.note.textContent = state.inputNote;
+}
+
+/* ---------------- 近期记录规律提示 ---------------- */
+
+/** 单条记录对应的做法/形态标签：用菜名回查菜谱库；查不到就跳过 */
+function traitsOfDishName(name) {
+  const d = DISH_LIB.filter(x => x.name === name)[0];
+  return d ? dishTraits(d) : { cooks: [], forms: [] };
+}
+
+/**
+ * 按症状统计特征频次，只产出「规律提示」，不出医学结论。
+ * 门槛：同一特征在同一症状下至少出现 MIN_SAMPLE 次才提示。
+ */
+const MIN_SAMPLE = 3;
+
+function symptomTraits() {
+  const agg = {};   // { symptom: { tag: {hit, total} } }
+  let usable = 0;
+  mealLog.forEach(it => {
+    const t = traitsOfDishName(it.dish);
+    const tags = [].concat(t.cooks.map(x => ['做法', x]), t.forms.map(x => ['形态', x]));
+    if (!tags.length) return;
+    usable += 1;
+    const bad = it.ate !== '吃了' || (it.sym && it.sym.length);
+    const syms = (it.sym && it.sym.length) ? it.sym : (it.ate === '没吃' ? ['吃不下'] : []);
+    syms.forEach(s => {
+      agg[s] = agg[s] || {};
+      tags.forEach(([kind, tag]) => {
+        const key = kind + '·' + tag;
+        agg[s][key] = agg[s][key] || { kind, tag, hit: 0, total: 0 };
+        agg[s][key].total += 1;
+        if (bad) agg[s][key].hit += 1;
+      });
+    });
+  });
+
+  const lines = [];
+  Object.keys(agg).forEach(sym => {
+    Object.keys(agg[sym]).forEach(key => {
+      const v = agg[sym][key];
+      if (v.total < MIN_SAMPLE) return;
+      const rate = v.hit / v.total;
+      if (rate < 0.6) return;   // 只在「多数次都吃不下」时提示
+      lines.push({
+        text: `近期${v.kind}为「${v.tag}」的菜共出现 ${v.total} 次，其中 ${v.hit} 次伴「${sym}」`
+      });
+    });
+  });
+  return { usable, lines };
+}
+
+/** 渲染规律提示区：样本不足时直接说「再记几顿」，不硬挤结论 */
+function renderTraitNote() {
+  // 直接按 id 取，保证与当前 DOM 是同一个节点（el 是加载时快照，重渲染后可能过期）
+  const box = document.getElementById('traitNote');
+  if (!box) return;
+  const { usable, lines } = symptomTraits();
+  if (mealLog.length < MIN_SAMPLE || usable < MIN_SAMPLE) {
+    box.innerHTML = `<p class="trait-empty">再记几顿就能看出规律（已记 ${mealLog.length} 条）。</p>`;
+    return;
+  }
+  if (!lines.length) {
+    box.innerHTML = `<p class="trait-empty">目前的记录还看不出稳定的规律，继续记就会更清楚。</p>`;
+    return;
+  }
+  box.innerHTML = `<ul class="trait-list">${lines.slice(0, 4).map(l =>
+    `<li>${esc(l.text)}</li>`).join('')}</ul>
+    <p class="trait-hint">这只是你自己的记录规律，不是医学结论；实在难受请咨询医生。</p>`;
+}
+
+/** 渲染「今天不想做饭」开关 */
+function renderQuickToggle() {
+  if (!el.quickToggle) return;
+  const on = state.quickMode === true;
+  el.quickToggle.innerHTML = `<button type="button" class="quick-toggle${on ? ' on' : ''}" data-quick-toggle aria-pressed="${on ? 'true' : 'false'}">
+    ${on ? '✓ 今天不想做饭' : '今天不想做饭'}
+  </button>
+  <span class="quick-hint">${on ? '单餐优先 15 分钟内能做的菜' : '开启后单餐优先选 15 分钟内的菜'}</span>`;
+}
 
 /** 总渲染入口 */
 function render() {
   renderStages();
+  renderFeelings();
+  renderQuickToggle();
   renderQuick();
   renderPicked();
   renderStageMeta();
   renderResult();
+  renderShopping();
+  renderTraitNote();
   el.note.textContent = state.inputNote;
 }
 
@@ -784,6 +754,16 @@ function renderQuick() {
     return `<div class="qgroup"><div class="qtitle">${g.title}</div><div class="chips">${chips}</div></div>`;
   }).join('');
   el.quick.scrollTop = keep;
+}
+
+/** 渲染「今天不舒服」快捷选择（可多选，选中即参与当餐筛选） */
+function renderFeelings() {
+  if (!el.feelings) return;
+  const keys = Object.keys(FEELING_AVOID);
+  const on = state.feelings || new Set();
+  el.feelings.innerHTML = `<span class="feel-label">今天</span>` + keys.map(k =>
+    `<button type="button" class="feel${on.has(k) ? ' on' : ''}" data-feel="${k}">${k}</button>`
+  ).join('');
 }
 
 /** 渲染已选食材 */
@@ -845,6 +825,12 @@ function advice(total, target) {
   return '热量刚好落在目标区间，保持这个量。';
 }
 
+/** 按菜名回查库里的耗时信息；查不到返回 null */
+function dishInfoOfName(name) {
+  const d = DISH_LIB.filter(x => x.name === name)[0];
+  return d ? dishMinutes(d) : null;
+}
+
 /** 单餐卡片：每道菜单独一行，带「记一笔」按钮 */
 function mealHTML(meal) {
   const dishes = meal.dishes.map(d => {
@@ -853,10 +839,20 @@ function mealHTML(meal) {
       const flag = it.need ? '<b>需补买</b>' : '';
       return `<span class="${cls}">${it.food.n}<em>${it.food.p}</em>${flag}</span>`;
     }).join('');
-    return `<div class="dish-block">
+    // 快速模式下这道菜超出了 15 分钟：明确标出来，不静默
+    const overFlag = d.quickFallback
+      ? (() => {
+          const m = dishInfoOfName(d.name);
+          const t = m ? m.minutes : 0;
+          const inc = m && m.incomplete ? '，含未登记食材' : '';
+          return `<span class="dish-over" title="快速模式下没有 15 分钟内的候选，已取本餐最短的一道">超时兜底 · ${t} 分钟${inc}</span>`;
+        })()
+      : '';
+    return `<div class="dish-block${d.quickFallback ? ' is-over' : ''}">
       <div class="dish-row">
         <span class="dish-name">${d.name}</span>
         <span class="dish-flavor">${d.flavor || '家常'}</span>
+        ${overFlag}
         <button class="log-btn" data-log-dish="${d.name}" data-log-slot="${meal.title}">记一笔</button>
       </div>
       <div class="foods">${items}</div>
@@ -1007,6 +1003,61 @@ function bindEvents() {
 
     const del = e.target.closest('[data-del-log]');
     if (del) { deleteLog(del.getAttribute('data-del-log')); return; }
+
+    const again = e.target.closest('[data-relog-dish]');
+    if (again) {
+      openLogModal(again.getAttribute('data-relog-slot'), again.getAttribute('data-relog-dish'),
+        again.getAttribute('data-relog-date'));
+      return;
+    }
+
+    const exp = e.target.closest('[data-export-log]');
+    if (exp) { exportLog(); return; }
+
+    const feel = e.target.closest('[data-feel]');
+    if (feel) {
+      const k = feel.getAttribute('data-feel');
+      if (state.feelings.has(k)) state.feelings.delete(k); else state.feelings.add(k);
+      state.inputNote = state.feelings.size
+        ? '已按「' + Array.from(state.feelings).join('、') + '」调整：油多和重口味的菜会先避开'
+        : '';
+      if (state.generated) generate(); else render();
+      return;
+    }
+
+    const qt = e.target.closest('[data-quick-toggle]');
+    if (qt) {
+      state.quickMode = !state.quickMode;
+      state.inputNote = state.quickMode
+        ? '已开启「今天不想做饭」：单餐优先 15 分钟内能做的菜'
+        : '';
+      if (state.generated) generate(); else render();
+      return;
+    }
+
+    const copyShop = e.target.closest('[data-copy-shop]');
+    if (copyShop) { copyShopping(); return; }
+
+    const clearShop = e.target.closest('[data-clear-shop]');
+    if (clearShop) {
+      shoppingChecked = {};
+      saveShoppingChecked();
+      state.inputNote = '已清空勾选';
+      renderShopping();
+      el.note.textContent = state.inputNote;
+      return;
+    }
+  });
+
+  // 勾选状态用 change 事件（checkbox 才有 checked），单独监听
+  document.addEventListener('change', e => {
+    const box = e.target.closest('[data-shop-check]');
+    if (!box) return;
+    const name = box.getAttribute('data-shop-check');
+    if (box.checked) shoppingChecked[name] = true;
+    else delete shoppingChecked[name];
+    saveShoppingChecked();
+    renderShopping();
   });
 
   el.addBtn.addEventListener('click', addFromInput);

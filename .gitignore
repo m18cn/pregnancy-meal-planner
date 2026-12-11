@@ -3,3 +3,8 @@
 
 # 旧的单文件备餐计划（已被 pregnancy-meal-planner 取代）
 /孕妇周期备餐计划.html
+
+# 本地图表工具产物与大仓缓存（不入库）
+.archify/
+.dsh-code-index/
+
